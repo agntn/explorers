@@ -86,6 +86,7 @@ function mapTransaction(raw: Readonly<TronscanTransaction>): Transaction {
 
 export class Tronscan extends Provider {
   static readonly key = "tronscan";
+  static readonly maxHistoryPageSize = 50;
 
   private readonly apiKey: string;
   private readonly baseUrl: string;
@@ -154,7 +155,12 @@ export class Tronscan extends Provider {
       );
     }
 
-    const { limit, offset } = historyPage(options, HISTORY_ROWS, this.name, 50);
+    const { limit, offset } = historyPage(
+      options,
+      HISTORY_ROWS,
+      this.name,
+      Tronscan.maxHistoryPageSize,
+    );
     const response = await this.api<{ data: TronscanTransaction[] }>("/api/transaction", {
       address,
       limit,

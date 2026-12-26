@@ -230,6 +230,8 @@ export abstract class Provider {
 export interface ProviderConstructor {
   /** Stable registry key owned by the concrete class. */
   readonly key: string;
+  /** Largest history page when the backend caps it below 100. */
+  readonly maxHistoryPageSize?: number;
   new (config: Readonly<ProviderConfig>): Provider;
 }
 

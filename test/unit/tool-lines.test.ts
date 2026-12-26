@@ -57,10 +57,11 @@ describe("terminal lines of an explorer answer", () => {
     const details = {
       provider: "solscan",
       data: [transaction({ hash: "7xVY", from: "", to: null, valueFormatted: "0" })],
+      pageFull: false,
     };
 
     expect(describeResult("explorers_tx_history", details)).toEqual([
-      "[solscan] 1 transactions:",
+      "[solscan] 1 transaction:",
       "  7xVY ?→? 0 [success]",
     ]);
   });

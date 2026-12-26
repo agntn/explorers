@@ -749,6 +749,7 @@ describe("Explorers MCP server", () => {
     expect(JSON.parse(history.content[0]?.text ?? "null")).toMatchObject({
       provider: "ecash",
       data: [{ hash, from: address, to: null, value: "34936", fee: "467", raw: { txHash: hash } }],
+      pageFull: true,
     });
     expect(String(fetch.mock.calls[0]?.[0])).toBe(
       `https://explorer.e.cash/api/address/${encodeURIComponent(address)}/transactions?page=0&take=1`,
@@ -1054,6 +1055,38 @@ describe("Explorers MCP server", () => {
     ]);
   });
 
+  it("marks a TRONSCAN page full at the provider's limit, even on page two", async () => {
+    vi.stubEnv("TRONSCAN_API_KEY", "test");
+    const data = Array.from({ length: 50 }, (_, i) => ({
+      hash: i.toString(16).padStart(64, "0"),
+      timestamp: 1_700_000_000_000,
+      block: 42,
+    }));
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ data }));
+    vi.stubGlobal("fetch", fetch);
+    const client = await connectTestClient();
+    const result = parseToolResult(
+      await client.callTool({
+        name: "explorers_tx_history",
+        arguments: {
+          provider: "tronscan",
+          address: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+          limit: 80,
+          page: 2,
+        },
+      }),
+    );
+
+    expect(JSON.parse(result.content[0]?.text ?? "null")).toMatchObject({
+      provider: "tronscan",
+      pageFull: true,
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const query = new URL(String(fetch.mock.calls[0]?.[0])).searchParams;
+    expect(query.get("limit")).toBe("50");
+    expect(query.get("start")).toBe("50");
+  });
+
   it("filters Arweave history by tags through MCP", async () => {
     const address = "FPjbN_btYKzcf8QASjs30v5C0FPv7XpwKXENBW8dqVw";
     const tags = [{ name: "Content-Type", values: ["text/plain"] }];
@@ -1081,6 +1114,7 @@ describe("Explorers MCP server", () => {
     expect(JSON.parse(result.content[0]?.text ?? "null")).toEqual({
       provider: "turbo",
       data: [],
+      pageFull: false,
     });
     expect(sent).toEqual([tags, tags]);
   });
