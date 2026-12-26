@@ -292,6 +292,7 @@ function mapUtxo(ref: BlockCypherTxref): Utxo {
 
 export class BlockCypher extends Provider {
   static readonly key = "blockcypher";
+  static readonly maxHistoryPageSize = HISTORY_PAGE;
 
   private readonly baseUrl: string;
   private readonly defaultChain: ChainKey;

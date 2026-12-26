@@ -6,7 +6,7 @@ import type { ToolResult } from "@agntn/tools";
 import { UnsupportedOperationError } from "./core/errors.ts";
 import { classifyInput, inferChain, resolveAddresses, resolveInput } from "./core/input.ts";
 import { requireOperation } from "./core/provider.ts";
-import type { ProviderCapability } from "./core/provider.ts";
+import type { ProviderCapability, ProviderConstructor } from "./core/provider.ts";
 import { listProviders } from "./core/registry.ts";
 import type { ProviderListing } from "./core/registry.ts";
 import { PROVIDER_DEFAULT_CHAIN, resolveProvider, withProvider } from "./core/resolve.ts";
@@ -106,6 +106,11 @@ export interface TxArgs extends RouteArgs {
 export interface ProviderDetails<T> {
   readonly provider: string;
   readonly data: T;
+}
+
+/** A full page says nothing about the next one. */
+export interface HistoryDetails extends ProviderDetails<Transaction[]> {
+  readonly pageFull: boolean;
 }
 
 /** A listing cut to `limit`, with `total` counting every row it was cut from. */
@@ -274,12 +279,12 @@ export function balance(
  *
  * @param args - Address, route, bounds, order, page, tags and whether to keep raw records.
  * @param signal - Stops the read.
- * @returns {Promise<ToolResult<ProviderDetails<Transaction[]>>>} The normalized transactions.
+ * @returns {Promise<ToolResult<HistoryDetails>>} One page of normalized transactions.
  */
 export function txHistory(
   args: Readonly<HistoryArgs>,
   signal?: AbortSignal,
-): Promise<ToolResult<ProviderDetails<Transaction[]>>> {
+): Promise<ToolResult<HistoryDetails>> {
   const filtered = args.tags !== undefined && args.tags.length > 0;
   const options = {
     startBlock: counted(args.startBlock),
@@ -296,9 +301,12 @@ export function txHistory(
       throw new UnsupportedOperationError("txHistoryTags", selected.name);
     const address = await addressOn(args.address, { chain: selected.chain, signal });
     const transactions = await getTxHistory(address, selected.chain, options);
+    const { maxHistoryPageSize } = selected.provider.constructor as ProviderConstructor;
+    const pageSize = clampMaxResults(options.limit, maxHistoryPageSize);
     return answer({
       provider: selected.name,
       data: transactions.map((transaction) => trimTransaction(transaction, args.raw)),
+      pageFull: transactions.length >= pageSize,
     });
   });
 }
@@ -547,12 +555,12 @@ function txRoute(args: Readonly<TxArgs>): { chain: ChainKey; mode: "history" | "
  *
  * @param args - Target, route, mode and history limit.
  * @param signal - Stops the read.
- * @returns {Promise<ToolResult<ProviderDetails<Transaction | Transaction[]>>>} One transaction or a history.
+ * @returns {Promise<ToolResult<ProviderDetails<Transaction> | HistoryDetails>>} One transaction or a history page.
  */
 export function tx(
   args: Readonly<TxArgs>,
   signal?: AbortSignal,
-): Promise<ToolResult<ProviderDetails<Transaction | Transaction[]>>> {
+): Promise<ToolResult<ProviderDetails<Transaction> | HistoryDetails>> {
   const { chain, mode } = txRoute(args);
   const route = { chain, provider: args.provider };
   return mode === "detail"

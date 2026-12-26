@@ -21,6 +21,7 @@ import type {
 } from "./core/types.ts";
 import type {
   DetailedTransaction,
+  HistoryDetails,
   ListedDetails,
   OutspendDetails,
   ProviderDetails,
@@ -207,7 +208,7 @@ function describeProvider(listing: Readonly<ProviderListing>): string {
 interface DetailsByTool {
   explorers_providers: ProvidersDetails;
   explorers_balance: ProviderDetails<Balance | Balance[]>;
-  explorers_tx_history: ProviderDetails<Transaction[]>;
+  explorers_tx_history: HistoryDetails;
   explorers_tx_detail: ProviderDetails<DetailedTransaction>;
   explorers_tx_outspends: OutspendDetails;
   explorers_utxos: UtxoDetails;
@@ -230,8 +231,8 @@ const describers: Describers = {
   ],
   explorers_balance: ({ provider, data }) =>
     (Array.isArray(data) ? data : [data]).map((balance) => describeBalance(provider, balance)),
-  explorers_tx_history: ({ provider, data }) => [
-    `[${provider}] ${data.length} transactions:`,
+  explorers_tx_history: ({ provider, data, pageFull }) => [
+    `[${provider}] ${data.length} transaction${data.length === 1 ? "" : "s"}${pageFull ? " (full page, more may follow)" : ""}:`,
     ...data.map(describeHistoryRow),
   ],
   explorers_tx_detail: ({ provider, data }) => [

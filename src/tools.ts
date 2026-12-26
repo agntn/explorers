@@ -192,12 +192,12 @@ function defineTools(): ToolDefinition[] {
     defineTool({
       name: "explorers_tx_history",
       title: "List Transactions",
-      description: `List normalized transactions involving a blockchain address, ${HISTORY_LIMIT} unless limit says otherwise`,
+      description: `List transactions for an address, ${HISTORY_LIMIT} by default. When pageFull is true, more transactions may follow. Increase page and keep the same limit to check.`,
       snippet: "Use to list recent transactions for any address.",
       guidelines: [
         "Use explorers_tx_history with a blockchain address or ENS name and optionally a chain and limit.",
         "explorers_tx_history returns normalized transactions with from, to, value, and status.",
-        `explorers_tx_history defaults to ${HISTORY_LIMIT} results.`,
+        `explorers_tx_history defaults to ${HISTORY_LIMIT} results. If pageFull is true, try the next page with the same provider and limit.`,
       ],
       ...reading,
       input: Type.Object(
@@ -225,7 +225,7 @@ function defineTools(): ToolDefinition[] {
         { additionalProperties: false },
       ),
       cli: {
-        description: "List the transactions of an address (supports ENS)",
+        description: "List transactions for an address or ENS name. A full page sets pageFull.",
         command: "tx-history",
         positional: ["address"],
         plain: ["address"],

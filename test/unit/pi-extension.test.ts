@@ -179,6 +179,45 @@ describe("explorers Pi extension", () => {
     expect(rendered).toContain("unconfirmed delta -6000 base units");
   });
 
+  it.each([
+    { options: {}, start: 0, end: 10, pageFull: true },
+    { options: { limit: 0 }, start: 0, end: 10, pageFull: true },
+    { options: { page: 2 }, start: 10, end: 11, pageFull: false },
+    { options: { limit: 11 }, start: 0, end: 11, pageFull: true },
+    { options: { limit: 20 }, start: 0, end: 11, pageFull: false },
+  ])(
+    "marks full history pages in JSON and the collapsed header for $options",
+    async ({ options, start, end, pageFull }) => {
+      const rows = Array.from({ length: 11 }, (_, i) => ({
+        txid: i.toString(16).padStart(64, "0"),
+        vin: [],
+        vout: [],
+        fee: 0,
+        status: { confirmed: true, block_height: 900_000 - i, block_time: 1_749_188_499 },
+      }));
+      const fetch = vi.fn(async () => Response.json([])).mockResolvedValueOnce(Response.json(rows));
+      vi.stubGlobal("fetch", fetch);
+      const tool = requireTool(await registerExtensionTools(), "explorers_tx_history");
+      const result = await tool.execute(
+        "test",
+        { address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", provider: "mempool", ...options },
+        undefined,
+        undefined,
+        unusedContext,
+      );
+      const header = tool
+        .renderResult?.(result, { expanded: false, isPartial: false }, plainTheme, {} as never)
+        .render(400)[0];
+
+      expect(JSON.parse(textOf(result))).toMatchObject({
+        pageFull,
+        data: rows.slice(start, end).map(({ txid }) => ({ hash: txid })),
+      });
+      expect(header?.includes("full page, more may follow")).toBe(pageFull);
+      expect(fetch).toHaveBeenCalledTimes(pageFull ? 1 : 2);
+    },
+  );
+
   it("aborts the explorer request when the host cancels the tool", async () => {
     const signals: AbortSignal[] = [];
     vi.stubGlobal(
