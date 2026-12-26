@@ -294,21 +294,23 @@ describe("etherscan provider", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("does not mix a transaction's time with a receipt from another block", async () => {
+  it("keeps the transaction's own time when the receipt points to another block", async () => {
     const fetch = stubDetail({
       tx: { hash: "0xabc", blockNumber: "0x10", blockHash: "0xold", blockTimestamp: "0x64" },
       receipt: { status: "0x1", blockHash: "0xnew" },
     });
     const provider = await create("etherscan", { apiKey: "secret" });
 
-    expect(await provider.getTxDetail!("0xabc")).not.toHaveProperty("timestamp");
+    expect(await provider.getTxDetail!("0xabc")).toMatchObject({
+      blockNumber: 16,
+      timestamp: "1970-01-01T00:01:40.000Z",
+    });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it.each([
     ["missing", () => Response.json({ result: null })],
-    ["unavailable", () => new Response(null, { status: 503 })],
-    ["an empty response", () => new Response(null, { status: 204 })],
+    ["not found", () => new Response(null, { status: 404 })],
     ["replaced", () => Response.json({ result: { hash: "0xother", timestamp: "0x64" } })],
     ["undated", () => Response.json({ result: { hash: "0xblock", timestamp: "0x" } })],
     ["malformed", () => Response.json({ result: { hash: "0xblock", timestamp: ["0x64"] } })],
@@ -325,6 +327,36 @@ describe("etherscan provider", () => {
     expect(tx).toMatchObject({ hash: "0xabc", blockNumber: 16, status: "success" });
     expect(tx).not.toHaveProperty("timestamp");
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    [
+      "server error",
+      () => new Response(null, { status: 503 }),
+      { name: "HTTPError", statusCode: 503 },
+    ],
+    ["rate limit", () => new Response(null, { status: 429 }), { name: "RateLimitError" }],
+    [
+      "plan restriction",
+      () => Response.json({ error: { code: -1, message: "API Pro endpoint" } }),
+      { name: "PlanRestrictedError" },
+    ],
+    ["empty response", () => new Response(null, { status: 204 }), { name: "ExplorerError" }],
+  ] as const)("propagates a block lookup failure: %s", async (_reason, block, error) => {
+    vi.useFakeTimers();
+    stubDetail({
+      tx: { hash: "0xabc", blockNumber: "0x10" },
+      receipt: { status: "0x1" },
+      block,
+    });
+    const provider = await create("etherscan", { apiKey: "secret" });
+
+    const pending = expect(provider.getTxDetail!("0xabc")).rejects.toMatchObject({
+      ...error,
+      provider: "etherscan",
+    });
+    await vi.runAllTimersAsync();
+    await pending;
   });
 
   it("honors cancellation during the block lookup", async () => {

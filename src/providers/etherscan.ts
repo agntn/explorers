@@ -424,7 +424,6 @@ export class Etherscan extends Provider {
 
     const transaction = mapRpcTransaction(tx, receipt);
     if (!receipt) return transaction;
-    if (tx.blockHash && receipt.blockHash && tx.blockHash !== receipt.blockHash) return transaction;
 
     const timestamp = await this.#transactionTimestamp(c, tx);
     if (timestamp) transaction.timestamp = timestamp;
@@ -440,8 +439,8 @@ export class Etherscan extends Provider {
     if (timestamp) return timestamp;
 
     const block = await this.#rpcBlock(chain, tx.blockNumber).catch((error: unknown) => {
-      if (this.signal?.aborted || !(error instanceof ExplorerError)) throw error;
-      return null;
+      if (error instanceof NotFoundError) return null;
+      throw error;
     });
     this.signal?.throwIfAborted();
     if (tx.blockHash && block?.hash !== tx.blockHash) return null;
