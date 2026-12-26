@@ -172,7 +172,13 @@ function etherscanFailure(action: string, message: string): never | [] {
   throw new ExplorerError(`Etherscan API error: ${message}`, "etherscan");
 }
 
-function unwrapEtherscanResponse<T>(response: Readonly<EtherscanResponse<T>>, action: string): T {
+function unwrapEtherscanResponse<T>(
+  response: Readonly<EtherscanResponse<T>> | null | undefined,
+  action: string,
+): T {
+  if (typeof response !== "object" || response === null) {
+    throw new ExplorerError("Expected an Etherscan response object", "etherscan");
+  }
   if (response.error) {
     if (isPlanRestriction(response.error.message)) {
       throw new PlanRestrictedError("etherscan", response.error.message);
@@ -206,6 +212,11 @@ function historyParams(
 
 function rpcQuantity(value: string | null | undefined): string | undefined {
   return value ? BigInt(value).toString() : undefined;
+}
+
+function rpcTimestamp(value: unknown): string | null {
+  if (typeof value !== "string" || !/^0x[\da-f]+$/iu.test(value)) return null;
+  return new Date(Number(value) * 1000).toJSON();
 }
 
 function rpcStatus(receipt: Readonly<Record<string, string | null>> | null): TxStatus {
@@ -351,7 +362,9 @@ export class Etherscan extends Provider {
       apikey: this.apiKey,
       ...params,
     });
-    const response = await this.getJSON<EtherscanResponse<T>>(`${this.apiUrl}${query}`);
+    const response = await this.getJSON<EtherscanResponse<T> | null | undefined>(
+      `${this.apiUrl}${query}`,
+    );
     return unwrapEtherscanResponse(response, action);
   }
 
@@ -409,7 +422,30 @@ export class Etherscan extends Provider {
       { txhash: hash },
     );
 
-    return mapRpcTransaction(tx, receipt);
+    const transaction = mapRpcTransaction(tx, receipt);
+    if (!receipt) return transaction;
+    if (tx.blockHash && receipt.blockHash && tx.blockHash !== receipt.blockHash) return transaction;
+
+    const timestamp = await this.#transactionTimestamp(c, tx);
+    if (timestamp) transaction.timestamp = timestamp;
+    return transaction;
+  }
+
+  async #transactionTimestamp(
+    chain: ChainKey,
+    tx: Readonly<Record<string, string | null>>,
+  ): Promise<string | null> {
+    if (!tx.blockNumber) return null;
+    const timestamp = rpcTimestamp(tx.blockTimestamp);
+    if (timestamp) return timestamp;
+
+    const block = await this.#rpcBlock(chain, tx.blockNumber).catch((error: unknown) => {
+      if (this.signal?.aborted || !(error instanceof ExplorerError)) throw error;
+      return null;
+    });
+    this.signal?.throwIfAborted();
+    if (tx.blockHash && block?.hash !== tx.blockHash) return null;
+    return rpcTimestamp(block?.timestamp);
   }
 
   override async getContractInfo(address: string, chain?: ChainKey): Promise<ContractInfo> {
@@ -479,12 +515,18 @@ export class Etherscan extends Provider {
     };
   }
 
-  override async getBlockInfo(blockNumber: number, chain?: ChainKey): Promise<BlockInfo> {
-    const c = chain ?? this.defaultChain;
-    const result = await this.api<EtherscanBlockResult | null>(c, "proxy", "eth_getBlockByNumber", {
-      tag: `0x${blockNumber.toString(16)}`,
+  #rpcBlock(chain: ChainKey, tag: string): Promise<EtherscanBlockResult | null> {
+    return this.api<EtherscanBlockResult | null>(chain, "proxy", "eth_getBlockByNumber", {
+      tag,
       boolean: "false",
     });
+  }
+
+  override async getBlockInfo(blockNumber: number, chain?: ChainKey): Promise<BlockInfo> {
+    const result = await this.#rpcBlock(
+      chain ?? this.defaultChain,
+      `0x${blockNumber.toString(16)}`,
+    );
     if (!result) {
       throw new NotFoundError(`Block ${blockNumber}`, "etherscan");
     }

@@ -13,6 +13,26 @@ function stubJSON(body: unknown) {
   return fetch;
 }
 
+function stubDetail({
+  tx,
+  receipt,
+  block,
+}: {
+  readonly tx: Readonly<Record<string, string | null>>;
+  readonly receipt: Readonly<Record<string, string>> | null;
+  readonly block?: (signal?: AbortSignal | null) => Response;
+}) {
+  const fetch = vi.fn(async (request: string | URL | Request, init?: RequestInit) => {
+    const action = new URL(String(request)).searchParams.get("action");
+    if (action === "eth_getBlockByNumber" && block) return block(init?.signal);
+    if (action === "eth_getTransactionByHash") return Response.json({ result: tx });
+    if (action === "eth_getTransactionReceipt") return Response.json({ result: receipt });
+    throw new Error(`Unexpected action: ${action}`);
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -229,29 +249,132 @@ describe("etherscan provider", () => {
     await expect(provider.getTxHistory(ADDRESS, "ethereum")).resolves.toEqual([]);
   });
 
+  it("uses the block time on the transaction without another request", async () => {
+    const fetch = stubDetail({
+      tx: { hash: "0xabc", blockNumber: "0x10", blockTimestamp: "0x5ec87bb7" },
+      receipt: { status: "0x1" },
+    });
+    const provider = await create("etherscan", { apiKey: "secret" });
+
+    const tx = await provider.getTxDetail!("0xabc");
+
+    expect(tx.timestamp).toBe("2020-05-23T01:26:15.000Z");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads a reverted transaction's time from its block on the requested chain", async () => {
+    const fetch = stubDetail({
+      tx: { hash: "0xabc", blockNumber: "0x1fe1e512", blockHash: "0xblock" },
+      receipt: { status: "0x0" },
+      block: () => Response.json({ result: { hash: "0xblock", timestamp: "0x6b270934" } }),
+    });
+    const provider = await create("etherscan", { apiKey: "secret" });
+
+    const tx = await provider.getTxDetail!("0xabc", "arbitrum");
+
+    expect(tx).toMatchObject({ status: "failed", timestamp: "2026-12-19T22:46:12.000Z" });
+    const params = new URL(String(fetch.mock.calls[2]?.[0])).searchParams;
+    expect(Object.fromEntries(params)).toMatchObject({
+      chainid: "42161",
+      module: "proxy",
+      action: "eth_getBlockByNumber",
+      tag: "0x1fe1e512",
+      boolean: "false",
+    });
+  });
+
+  it("leaves pending transactions undated without asking for a block", async () => {
+    const fetch = stubDetail({ tx: { hash: "0xabc", blockNumber: null }, receipt: null });
+    const provider = await create("etherscan", { apiKey: "secret" });
+
+    const tx = await provider.getTxDetail!("0xabc");
+
+    expect(tx.status).toBe("pending");
+    expect(tx).not.toHaveProperty("timestamp");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not mix a transaction's time with a receipt from another block", async () => {
+    const fetch = stubDetail({
+      tx: { hash: "0xabc", blockNumber: "0x10", blockHash: "0xold", blockTimestamp: "0x64" },
+      receipt: { status: "0x1", blockHash: "0xnew" },
+    });
+    const provider = await create("etherscan", { apiKey: "secret" });
+
+    expect(await provider.getTxDetail!("0xabc")).not.toHaveProperty("timestamp");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["missing", () => Response.json({ result: null })],
+    ["unavailable", () => new Response(null, { status: 503 })],
+    ["an empty response", () => new Response(null, { status: 204 })],
+    ["replaced", () => Response.json({ result: { hash: "0xother", timestamp: "0x64" } })],
+    ["undated", () => Response.json({ result: { hash: "0xblock", timestamp: "0x" } })],
+    ["malformed", () => Response.json({ result: { hash: "0xblock", timestamp: ["0x64"] } })],
+  ] as const)("keeps the transaction if its block is %s", async (_reason, block) => {
+    const fetch = stubDetail({
+      tx: { hash: "0xabc", blockNumber: "0x10", blockHash: "0xblock" },
+      receipt: { status: "0x1" },
+      block,
+    });
+    const provider = await create("etherscan", { apiKey: "secret" });
+
+    const tx = await provider.getTxDetail!("0xabc");
+
+    expect(tx).toMatchObject({ hash: "0xabc", blockNumber: 16, status: "success" });
+    expect(tx).not.toHaveProperty("timestamp");
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("honors cancellation during the block lookup", async () => {
+    const controller = new AbortController();
+    stubDetail({
+      tx: { hash: "0xabc", blockNumber: "0x10" },
+      receipt: { status: "0x1" },
+      block: (signal) => {
+        controller.abort();
+        signal?.throwIfAborted();
+        return Response.json({ result: null });
+      },
+    });
+    const provider = await create("etherscan", { apiKey: "secret", signal: controller.signal });
+
+    await expect(provider.getTxDetail!("0xabc")).rejects.toMatchObject({ code: "AbortError" });
+  });
+
+  it("does not return a partial result when cancellation races the block response", async () => {
+    const controller = new AbortController();
+    stubDetail({
+      tx: { hash: "0xabc", blockNumber: "0x10" },
+      receipt: { status: "0x1" },
+      block: () => {
+        controller.abort();
+        return Response.json({ result: null });
+      },
+    });
+    const provider = await create("etherscan", { apiKey: "secret", signal: controller.signal });
+
+    await expect(provider.getTxDetail!("0xabc")).rejects.toMatchObject({ name: "AbortError" });
+  });
+
   it.each([
     ["selector-only calldata", "0xd0e30db0", true],
     ["empty calldata", "0x", false],
   ])("classifies %s in transaction details", async (_case, input, expected) => {
-    const fetch = vi.fn(async (request: string | URL | Request) => {
-      const action = new URL(String(request)).searchParams.get("action");
-      const result =
-        action === "eth_getTransactionByHash"
-          ? {
-              hash: "0xabc",
-              blockNumber: "0x10",
-              from: ADDRESS,
-              to: "0x0000000000000000000000000000000000000001",
-              value: "0x0",
-              gasPrice: "0x3b9aca00",
-              input,
-            }
-          : { status: "0x1", gasUsed: "0x5208" };
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), {
-        headers: { "Content-Type": "application/json" },
-      });
+    stubDetail({
+      tx: {
+        hash: "0xabc",
+        blockNumber: "0x10",
+        blockTimestamp: "0x64",
+        from: ADDRESS,
+        to: "0x0000000000000000000000000000000000000001",
+        value: "0x0",
+        gasPrice: "0x3b9aca00",
+        input,
+      },
+      receipt: { status: "0x1", gasUsed: "0x5208" },
     });
-    vi.stubGlobal("fetch", fetch);
     const provider = await create("etherscan", { apiKey: "secret" });
 
     const transaction = await provider.getTxDetail!("0xabc", "ethereum");
@@ -290,17 +413,17 @@ describe("etherscan provider", () => {
     expect(call).toMatchObject({ hash: "0xcall", to: created });
     expect(call?.createdContract).toBeUndefined();
 
-    const fetch = vi.fn(async (request: string | URL | Request) => {
-      const action = new URL(String(request)).searchParams.get("action");
-      const result =
-        action === "eth_getTransactionByHash"
-          ? { hash: "0xdeploy", blockNumber: "0x5cd0a1", from: ADDRESS, to: null, value: "0x0" }
-          : { status: "0x1", gasUsed: "0x16e360", contractAddress: created };
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), {
-        headers: { "Content-Type": "application/json" },
-      });
+    stubDetail({
+      tx: {
+        hash: "0xdeploy",
+        blockNumber: "0x5cd0a1",
+        blockTimestamp: "0x5b64acd8",
+        from: ADDRESS,
+        to: null,
+        value: "0x0",
+      },
+      receipt: { status: "0x1", gasUsed: "0x16e360", contractAddress: created },
     });
-    vi.stubGlobal("fetch", fetch);
 
     await expect(provider.getTxDetail!("0xdeploy", "ethereum")).resolves.toMatchObject({
       to: null,

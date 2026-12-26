@@ -94,7 +94,7 @@ async function withRateLimitRetry<T>(
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- Optional methods stay absent at runtime.
 export abstract class Provider {
   private readonly timeout: number | undefined;
-  private readonly signal: AbortSignal | undefined;
+  protected readonly signal: AbortSignal | undefined;
 
   constructor(config: Readonly<ProviderConfig> = {}) {
     this.timeout = config.timeout;
