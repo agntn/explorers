@@ -37,11 +37,13 @@ interface SolscanAccount {
   readonly lamports: string | number;
 }
 
+type SolscanSigner = string | readonly string[];
+
 interface SolscanAccountTransaction {
   readonly slot: number;
   readonly fee: string | number;
   readonly status: string;
-  readonly signer: string;
+  readonly signer: SolscanSigner;
   readonly block_time: number;
   readonly tx_hash: string;
   readonly program_ids?: readonly string[];
@@ -52,7 +54,7 @@ interface SolscanTransactionDetail {
   readonly block_id: number;
   readonly block_time: number;
   readonly fee: string | number;
-  readonly signer: string | readonly string[];
+  readonly signer: SolscanSigner;
   readonly status: number;
   readonly compute_units_consumed?: string | number;
   readonly programs_involved?: readonly string[];
@@ -68,12 +70,16 @@ interface SolscanBlock {
   readonly parent_slot: number;
 }
 
+function firstSigner(signer: SolscanSigner): string {
+  return typeof signer === "string" ? signer : (signer[0] ?? "");
+}
+
 function mapAccountTransaction(raw: Readonly<SolscanAccountTransaction>): Transaction {
   return {
     hash: raw.tx_hash,
     blockNumber: raw.slot,
     timestamp: toTimestamp(raw.block_time),
-    from: raw.signer,
+    from: firstSigner(raw.signer),
     to: null,
     value: "0",
     valueFormatted: "0",
@@ -120,12 +126,11 @@ async function collectAccountTransactions(
 }
 
 function mapTransactionDetail(raw: Readonly<SolscanTransactionDetail>): Transaction {
-  const signer = typeof raw.signer === "string" ? raw.signer : (raw.signer[0] ?? "");
   return {
     hash: raw.tx_hash,
     blockNumber: raw.block_id,
     timestamp: toTimestamp(raw.block_time),
-    from: signer,
+    from: firstSigner(raw.signer),
     to: null,
     value: "0",
     valueFormatted: "0",
