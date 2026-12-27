@@ -56,6 +56,18 @@ interface TronscanBlock {
   readonly witnessAddress?: string;
 }
 
+function validHeight(height?: number): boolean {
+  return height === undefined || (Number.isSafeInteger(height) && height >= 0);
+}
+
+function assertBounds(start?: number, end?: number): void {
+  if (!validHeight(start) || !validHeight(end) || (start ?? 0) > (end ?? Infinity))
+    throw new ExplorerError(
+      "TRONSCAN history needs whole block heights from 0 and startBlock <= endBlock",
+      "tronscan",
+    );
+}
+
 function transactionStatus(raw: Readonly<TronscanTransaction>): TxStatus {
   if (raw.confirmed === false) return "pending";
   return raw.contractRet === "SUCCESS" && raw.revert !== true ? "success" : "failed";
@@ -148,12 +160,8 @@ export class Tronscan extends Provider {
     const c = chain ?? "tron";
     if (c !== "tron") throw new UnsupportedChainError(c, this.name);
     assertSafePathSegment(address, "address");
-    if (options?.startBlock !== undefined || options?.endBlock !== undefined) {
-      throw new ExplorerError(
-        "TRONSCAN filters the transaction list by time, not by block, so startBlock and endBlock are refused",
-        this.name,
-      );
-    }
+    const { startBlock, endBlock } = options ?? {};
+    assertBounds(startBlock, endBlock);
 
     const { limit, offset } = historyPage(
       options,
@@ -161,13 +169,24 @@ export class Tronscan extends Provider {
       this.name,
       Tronscan.maxHistoryPageSize,
     );
+    const start = await this.boundary(startBlock);
+    const end = endBlock === startBlock ? start : await this.boundary(endBlock);
     const response = await this.api<{ data: TronscanTransaction[] }>("/api/transaction", {
       address,
       limit,
       start: offset,
       sort: options?.sort === "asc" ? "timestamp" : "-timestamp",
+      start_timestamp: start?.timestamp,
+      end_timestamp: end?.timestamp,
     });
-    return response.data.map(mapTransaction);
+    return response.data.map((row) => {
+      if ((start && !(row.block >= start.number)) || (end && !(row.block <= end.number)))
+        throw new ExplorerError(
+          "TRONSCAN returned history outside the requested block range",
+          this.name,
+        );
+      return mapTransaction(row);
+    });
   }
 
   override async getTxDetail(hash: string, chain?: ChainKey): Promise<Transaction> {
@@ -180,16 +199,26 @@ export class Tronscan extends Provider {
     return mapTransaction(transaction);
   }
 
-  override async getBlockInfo(blockNumber: number, chain?: ChainKey): Promise<BlockInfo> {
-    const c = chain ?? "tron";
-    if (c !== "tron") throw new UnsupportedChainError(c, this.name);
-    assertSafePathSegment(String(blockNumber), "block number");
+  private boundary(height?: number): Promise<TronscanBlock> | undefined {
+    return height === undefined ? undefined : this.readBlock(height);
+  }
 
+  private async readBlock(blockNumber: number): Promise<TronscanBlock> {
     const response = await this.api<{ data: TronscanBlock[] }>("/api/block", {
       number: blockNumber,
     });
     const block = response.data[0];
     if (!block) throw new NotFoundError(`Block ${blockNumber}`, this.name);
+    if (block.number !== blockNumber || !Number.isSafeInteger(block.timestamp))
+      throw new ExplorerError(`Invalid TRONSCAN response for block ${blockNumber}`, this.name);
+    return block;
+  }
+
+  override async getBlockInfo(blockNumber: number, chain?: ChainKey): Promise<BlockInfo> {
+    const c = chain ?? "tron";
+    if (c !== "tron") throw new UnsupportedChainError(c, this.name);
+    assertSafePathSegment(String(blockNumber), "block number");
+    const block = await this.readBlock(blockNumber);
     return {
       number: block.number,
       hash: block.hash,
