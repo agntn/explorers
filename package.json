@@ -1,7 +1,7 @@
 {
   "name": "@agntn/explorers",
   "version": "0.7.1",
-  "description": "Unified multi-chain block explorer provider library for AI agents",
+  "description": "Multi-chain block explorers for humans and agents, with a TypeScript library and CLI",
   "keywords": [
     "omp-extension",
     "pi-package"
