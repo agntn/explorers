@@ -126,6 +126,7 @@ ${offline}
     [["bc1qexample", "--provider", "mempool"], '"balanceFormatted":"0.00001"'],
     [["tx", "bc1qexample", "--provider", "mempool", "--mode", "history"], '"data":[]'],
     [["tx", "a".repeat(64), "--provider", "mempool"], '"valueFormatted":"0.00001"'],
+    [["tx", "b".repeat(64), "-p", "mempool", "--chain", "litecoin"], '"fee":"200"'],
     [["tx-detail", "a".repeat(64), "--provider", "mempool"], '"fee":"100"'],
     [["utxos", "bc1qexample", "--provider", "mempool"], `"txid":"${"b".repeat(64)}","vout":0`],
     [["pubkey", "bc1qexample", "--provider", "mempool"], '"pubkey":null'],
@@ -135,6 +136,9 @@ ${offline}
       `
 globalThis.fetch = async (input) => {
   const url = String(input);
+  if (url === "https://litecoinspace.org/api/tx/" + "b".repeat(64)) return Response.json({
+    txid: "b".repeat(64), fee: 200, vin: [], vout: [], status: { confirmed: false },
+  });
   if (url.endsWith("/tx/" + "a".repeat(64))) return Response.json({
     txid: "a".repeat(64), fee: 100, vin: [],
     vout: [{ scriptpubkey_address: "bc1qrecipient", value: 1000 }],
