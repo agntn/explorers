@@ -163,6 +163,39 @@ const toolNames = [
 ];
 
 describe("explorers mcp to clients of both protocol eras", () => {
+  it.each(builds)("keeps 2026 after a bare roots notification, from the $from", async (build) => {
+    const params = {
+      _meta: {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "explorers-test", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+      },
+    };
+    const frames = [
+      { id: 1, method: "server/discover", params },
+      { method: "notifications/roots/list_changed", params: {} },
+      { id: 2, method: "tools/list", params },
+    ];
+    const pending = execFileAsync(process.execPath, [bin, "mcp"], {
+      cwd: root,
+      env: { ...getDefaultEnvironment(), ...build.env },
+      timeout: 20_000,
+    });
+    for (const frame of frames) {
+      pending.child.stdin?.write(`${JSON.stringify({ jsonrpc: "2.0", ...frame })}\n`);
+    }
+    pending.child.stdin?.end();
+    const { stdout } = await pending;
+    const replies = stdout
+      .trim()
+      .split("\n")
+      .map((line): unknown => JSON.parse(line));
+    expect(replies).toMatchObject([
+      { id: 1, result: { resultType: "complete" } },
+      { id: 2, result: { resultType: "complete", tools: toolNames.map((name) => ({ name })) } },
+    ]);
+  });
+
   it.each(builds)("lets a client pinned to 2026 listen, from the $from", async (build) => {
     const client = await connectBin({ pin: "2026-07-28" }, build.env);
     try {
