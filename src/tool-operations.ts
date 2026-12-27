@@ -533,6 +533,17 @@ export function block(
   });
 }
 
+function txChain({ chain, provider, mode, target }: Readonly<TxArgs>): ChainKey {
+  if (chain !== undefined) return normalizeChain(chain);
+  const pinned = provider === undefined ? undefined : PROVIDER_DEFAULT_CHAIN[provider];
+  if (pinned !== undefined && mode !== "history" && classifyInput(target, pinned) === "txhash")
+    return pinned;
+  return (
+    inferChain(target, provider) ??
+    normalizeChain(PROVIDER_DEFAULT_CHAIN[resolveProvider(provider)])
+  );
+}
+
 /**
  * The chain a `tx` read starts on and whether its target is a transaction hash or an address there.
  *
@@ -540,13 +551,8 @@ export function block(
  * @returns {{ chain: ChainKey; mode: "history" | "detail" }} The chain and the read to run.
  */
 function txRoute(args: Readonly<TxArgs>): { chain: ChainKey; mode: "history" | "detail" } {
-  const { provider } = args;
-  const requested =
-    args.chain === undefined ? inferChain(args.target, provider) : normalizeChain(args.chain);
-  const chain =
-    requested ?? normalizeChain(PROVIDER_DEFAULT_CHAIN[resolveProvider(provider, requested)]);
-  const mode =
-    args.mode ?? (classifyInput(args.target.trim(), chain) === "txhash" ? "detail" : "history");
+  const chain = txChain(args);
+  const mode = args.mode ?? (classifyInput(args.target, chain) === "txhash" ? "detail" : "history");
   return { chain, mode };
 }
 
