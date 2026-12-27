@@ -64,6 +64,7 @@ const plainTheme = {
 const TOOL_NAMES = [
   "explorers_providers",
   "explorers_balance",
+  "explorers_balance_many",
   "explorers_tx_history",
   "explorers_tx_detail",
   "explorers_tx_outspends",
@@ -125,7 +126,13 @@ describe("explorers Pi extension", () => {
     const tool = definition("explorers_balance");
     const takes = (args: Readonly<Record<string, unknown>>) => validateInput(tool, args).ok;
 
-    expect(takes({ address: ["a1", "a2"] })).toBe(true);
+    expect(takes({ address: ["a1", "a2"] })).toBe(false);
+    const many = definition("explorers_balance_many");
+    for (const length of [0, 1, 20, 21]) {
+      const addresses = Array.from({ length }, (_, i) => `a${i}`);
+      expect(validateInput(many, { addresses }).ok).toBe(length === 1 || length === 20);
+    }
+    expect(validateInput(many, { addresses: [" "] }).ok).toBe(false);
     expect(takes({ address: "  0xabc  " })).toBe(true);
     for (const address of ["", "   ", [], [""], ["   "]]) expect(takes({ address })).toBe(false);
     expect(takes({ address: "a", chain: "" })).toBe(false);
@@ -145,6 +152,23 @@ describe("explorers Pi extension", () => {
     expect(rendered).toContain("address chain=btc");
     /* oxlint-disable-next-line no-control-regex */
     expect(rendered).not.toMatch(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/u);
+  });
+
+  it("shows the batch size and keeps a failed read beside its input", async () => {
+    const tool = requireTool(await registerExtensionTools(), "explorers_balance_many");
+    const args = { addresses: ["alice.eth", "bob.eth"] };
+    const call = tool
+      .renderCall?.(args, plainTheme, {} as never)
+      .render(400)
+      .join("\n");
+    expect(call).toContain("2 addresses");
+    const details = { items: [{ key: "alice.eth", error: "Not found" }] };
+    const result = { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
+    const rendered = tool
+      .renderResult?.(result, { expanded: false, isPartial: false }, plainTheme, {} as never)
+      .render(400)
+      .join("\n");
+    expect(rendered).toContain("alice.eth: Not found");
   });
 
   it("hands the model compact JSON and the terminal one line per balance", async () => {

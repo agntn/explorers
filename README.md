@@ -203,7 +203,9 @@ omp install @agntn/explorers
 }
 ```
 
-Twelve read-only tools, each written once for MCP, Pi, OMP, the CLI and the AI SDK. Copies used to drift. One can't. Got your own transport? `createMcpServer()` lives in `@agntn/explorers/mcp`. The heavy stuff, `raw` records and contract ABIs, stays out of the answer until a call asks for it. Your context window will thank you. [Agents guide](https://explorers.agntn.dev/guide/agents).
+Thirteen read-only tools for MCP, Pi, OMP and the AI SDK. `explorers_balance` takes one `address`. Move lists to `explorers_balance_many` as `addresses`. The CLI still takes both under `explorers balance`.
+
+Got your own transport? `createMcpServer()` lives in `@agntn/explorers/mcp`. The heavy stuff, `raw` records and contract ABIs, stays out of the answer until a call asks for it. Your context window will thank you. [Agents guide](https://explorers.agntn.dev/guide/agents).
 
 ### AI SDK
 
@@ -226,7 +228,7 @@ const { text } = await generateText({
 });
 ```
 
-One import gives your app the same twelve MCP tools. That's twelve wrappers you don't have to write.
+One import gives your app the same thirteen MCP tools. That's thirteen wrappers you don't have to write.
 
 ## 🚫 What this does not do
 

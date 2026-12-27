@@ -184,6 +184,12 @@ describe("explorers commands", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("keeps a single balance command for one or many addresses", async () => {
+    const { stdout } = await run(["--help"]);
+    expect(stdout).toMatch(/^\s+balance\s/m);
+    expect(stdout).not.toContain("balance-many");
+  });
+
   it("reads a word no command takes as an address to balance, several as a batch", async () => {
     const fetch = vi.fn(async () =>
       Response.json({

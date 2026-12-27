@@ -8,4 +8,7 @@ type Balance = InferToolInput<Tools["explorers_balance"]>;
 
 expectTypeOf<"explorers_typo">().not.toExtend<ExplorersToolName>();
 expectTypeOf<Block["blockNumber"]>().toBeNumber();
-expectTypeOf<Balance["address"]>().toEqualTypeOf<string | string[]>();
+expectTypeOf<Balance["address"]>().toBeString();
+expectTypeOf<InferToolInput<Tools["explorers_balance_many"]>["addresses"]>().toEqualTypeOf<
+  string[]
+>();

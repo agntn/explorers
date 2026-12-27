@@ -248,6 +248,48 @@ export function providers(): ToolResult<ProvidersDetails> {
   return { content: [{ type: "text", text: compactJson(listed) }], details: { providers: listed } };
 }
 
+export type BalanceItem =
+  | { key: string; result: ProviderDetails<Balance> }
+  | { key: string; error: string };
+
+async function readBalance(
+  args: Readonly<AddressArgs>,
+  signal?: AbortSignal,
+): Promise<ProviderDetails<Balance>> {
+  if (typeof args.address !== "string" || args.address.trimStart().startsWith("["))
+    throw new TypeError(
+      "Expected one address. Use explorers_balance_many with addresses for a list.",
+    );
+  const read = { route: args, capability: "balances", input: args.address, signal } as const;
+  return select(read, async (selected) => {
+    const address = await addressOn(args.address, { chain: selected.chain, signal });
+    const data = await requireOperation(selected.provider, "getBalance")(address, selected.chain);
+    return { provider: selected.name, data };
+  });
+}
+
+export async function balanceOne(args: Readonly<AddressArgs>, signal?: AbortSignal) {
+  return answer(await readBalance(args, signal));
+}
+
+export async function balanceMany(
+  args: Readonly<RouteArgs & { addresses: readonly string[] }>,
+  signal?: AbortSignal,
+) {
+  const { addresses, ...route } = args;
+  const items = await Promise.all(
+    addresses.map(async (key): Promise<BalanceItem> => {
+      try {
+        return { key, result: await readBalance({ ...route, address: key }, signal) };
+      } catch (error) {
+        signal?.throwIfAborted();
+        return { key, error: error instanceof Error ? error.message : String(error) };
+      }
+    }),
+  );
+  return answer({ items });
+}
+
 /**
  * Reads the native balance of one address, or of each in a list.
  *

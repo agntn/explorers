@@ -40,7 +40,7 @@ let commands: readonly ToolDefinition[] | undefined;
 /**
  * The explorer tools every surface gets, built on the first call so an import builds no schema.
  *
- * @returns {ExplorerTools} The twelve tools, providers first.
+ * @returns {ExplorerTools} The tools, providers first.
  */
 export function explorersTools(): ExplorerTools {
   tools ??= defineTools();
@@ -169,27 +169,40 @@ function defineTools() {
       name: "explorers_balance",
       title: "Get Balance",
       description:
-        "Get the native-token balance for one or more blockchain addresses or ENS names, raw and formatted, with the read time and the block it reflects when the explorer names one",
+        "Get the native-token balance for one address or ENS name, raw and formatted, with the read time and block when available.",
       snippet: "Use to check ETH, BTC, or other native-token balances across chains.",
       guidelines: [
-        "Use explorers_balance with a blockchain address, or a list of addresses to batch, and optionally a chain.",
+        "Use explorers_balance for one address. For a list use explorers_balance_many.",
         "explorers_balance infers the chain from an address whose format fits only one chain, such as Bitcoin or Solana; EVM addresses and ENS names default to Ethereum mainnet when neither provider nor chain is explicit.",
         "explorers_balance returns raw and human-readable balances with the read time and available block position.",
       ],
       ...reading,
       input: Type.Object(
         {
-          address: Type.Union(
-            [address, Type.Array(address, { minItems: 1, maxItems: MAX_ADDRESS_BATCH })],
-            {
-              description: `Blockchain address or ENS name, or a list of up to ${MAX_ADDRESS_BATCH} of them read in one call`,
-            },
-          ),
+          address,
           ...route,
         },
         { additionalProperties: false },
       ),
-      execute: async (args, { signal }) => (await loadOperations()).balance(args, signal),
+      execute: async (args, { signal }) => (await loadOperations()).balanceOne(args, signal),
+    }),
+    defineTool({
+      name: "explorers_balance_many",
+      title: "Get Balances",
+      description: `Read native balances for 1 to ${MAX_ADDRESS_BATCH} addresses or ENS names. Each item keeps its input key and either a result or an error, in input order.`,
+      snippet: "Check several balances without losing the good reads when one fails.",
+      guidelines: [
+        "Pass addresses to explorers_balance_many. A chain or provider applies to the whole list. Otherwise each address picks its own route.",
+      ],
+      ...reading,
+      input: Type.Object(
+        {
+          addresses: Type.Array(address, { minItems: 1, maxItems: MAX_ADDRESS_BATCH }),
+          ...route,
+        },
+        { additionalProperties: false },
+      ),
+      execute: async (args, { signal }) => (await loadOperations()).balanceMany(args, signal),
     }),
     defineTool({
       name: "explorers_tx_history",
@@ -600,7 +613,7 @@ const SUMMARY_FIELDS = ["chain", "provider", "token", "limit", "page"] as const;
  * @returns {string} One line, empty for a call without arguments worth showing.
  */
 export function describeCall(args: Readonly<Record<string, unknown>>): string {
-  const subject = args["address"] ?? args["hash"] ?? args["blockNumber"];
+  const subject = callSubject(args);
   const parts = subject === undefined || subject === "" ? [] : [preview(subject)];
   for (const field of SUMMARY_FIELDS) {
     const value = args[field];
@@ -608,4 +621,8 @@ export function describeCall(args: Readonly<Record<string, unknown>>): string {
       parts.push(`${field}=${preview(value)}`);
   }
   return parts.join(" ");
+}
+
+function callSubject(args: Readonly<Record<string, unknown>>): unknown {
+  return args["address"] ?? args["addresses"] ?? args["hash"] ?? args["blockNumber"];
 }

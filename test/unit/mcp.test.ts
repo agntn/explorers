@@ -1029,6 +1029,7 @@ describe("Explorers MCP server", () => {
     expect(listed.tools.map((tool) => tool.name)).toEqual([
       "explorers_providers",
       "explorers_balance",
+      "explorers_balance_many",
       "explorers_tx_history",
       "explorers_tx_detail",
       "explorers_tx_outspends",
@@ -1352,70 +1353,49 @@ describe("Explorers MCP server", () => {
     expect(signals).toHaveLength(1);
   });
 
-  it("returns one balance per address for a batch request", async () => {
+  it("keeps duplicate keys and good reads on both sides of a failed balance", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
-        return new Response(JSON.stringify({ coin_balance: "1" }), {
-          headers: { "content-type": "application/json" },
-        });
-      }),
+      vi.fn(async () => Response.json({ coin_balance: "1" })),
     );
     const client = await connectTestClient();
-
+    const key = "0x0000000000000000000000000000000000000001";
+    const other = "1AndrewYangForPresident2o2ozm6Pzd";
     const response = parseToolResult(
       await client.callTool({
-        name: "explorers_balance",
-        arguments: {
-          address: [
-            "0x0000000000000000000000000000000000000001",
-            "0x0000000000000000000000000000000000000002",
-          ],
-          provider: "blockscout",
-        },
+        name: "explorers_balance_many",
+        arguments: { addresses: [key, other, key], provider: "blockscout", chain: "ethereum" },
       }),
     );
     expect(response.isError).not.toBe(true);
-    const [content] = response.content as Array<{ type: string; text: string }>;
-    const payload = JSON.parse(content!.text) as {
-      provider: string;
-      data: Array<{ address: string }>;
+    const success = {
+      key,
+      result: { provider: "blockscout", data: { address: key, balance: "1" } },
     };
-    expect(payload.provider).toBe("blockscout");
-    expect(payload.data.map((balance) => balance.address)).toEqual([
-      "0x0000000000000000000000000000000000000001",
-      "0x0000000000000000000000000000000000000002",
-    ]);
+    expect(JSON.parse(response.content[0]?.text ?? "null")).toMatchObject({
+      items: [
+        success,
+        { key: other, error: expect.stringMatching(/bitcoin/i) as unknown },
+        success,
+      ],
+    });
   });
 
-  it("answers one balance per address for a list a host sent as a JSON string", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        Response.json({
-          chain_stats: { funded_txo_sum: 1000, spent_txo_sum: 0 },
-          mempool_stats: { funded_txo_sum: 0, spent_txo_sum: 0 },
-        }),
-      ),
-    );
+  it("rejects arrays and serialized lists on the single balance tool before any read", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
     const client = await connectTestClient();
-    const address = JSON.stringify([
-      "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
-      "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
-    ]);
-
-    const result = parseToolResult(
-      await client.callTool({
-        name: "explorers_balance",
-        arguments: { address, chain: "bitcoin" },
-      }),
-    );
-
-    expect(result.isError).toBe(false);
-    expect(JSON.parse(result.content[0]?.text ?? "null")).toMatchObject({
-      provider: "mempool",
-      data: [{ balance: "1000" }, { balance: "1000" }],
-    });
+    const list = ["bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"];
+    for (const address of [list, JSON.stringify(list)]) {
+      const response = parseToolResult(
+        await client.callTool({
+          name: "explorers_balance",
+          arguments: { address, chain: "bitcoin" },
+        }),
+      );
+      expect(response.isError).toBe(true);
+    }
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects a whitespace-only address before any provider call", async () => {
@@ -1494,8 +1474,8 @@ describe("Explorers MCP server", () => {
 
     const response = parseToolResult(
       await client.callTool({
-        name: "explorers_balance",
-        arguments: { address: [], provider: "blockscout" },
+        name: "explorers_balance_many",
+        arguments: { addresses: [], provider: "blockscout" },
       }),
     );
     expect(response.isError).toBe(true);
@@ -1670,7 +1650,7 @@ describe("Explorers MCP server", () => {
     const client = await connectTestClient();
     const { tools } = await client.listTools();
 
-    expect(tools).toHaveLength(12);
+    expect(tools).toHaveLength(13);
     for (const tool of tools) {
       expect(tool.annotations?.title).toBe(tool.title);
       expect(tool.annotations?.readOnlyHint).toBe(true);

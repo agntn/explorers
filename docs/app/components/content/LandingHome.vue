@@ -95,11 +95,11 @@ const { samples, paused, current, step } = useLandingExplorer();
 
     <LandingFeature
 
-      title="Twelve tools, three hosts"
+      title="Thirteen tools, three hosts"
       to="/guide/agents"
       link="MCP, Pi and OMP"
       :checks="[
-        'explorers_balance takes one address or up to twenty, and resolves ENS names before it reads',
+        'explorers_balance reads one address, explorers_balance_many takes up to twenty and keeps each error beside its address',
         'Every tool is read-only and says so in its annotations; nothing here signs or sends',
         'Over MCP, raw records, ABIs and source stay out of the answer until a call asks for them',
         'A provider that can\'t serve an operation answers with UnsupportedOperationError, not an empty list',

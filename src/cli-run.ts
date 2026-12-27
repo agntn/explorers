@@ -4,7 +4,7 @@ import { explorersCommands, explorersTools } from "./tools.ts";
 import { version } from "./version.ts";
 
 /**
- * Runs one `explorers` command line: a command per tool, `providers` for an empty line, and a
+ * Runs one `explorers` command line: `providers` for an empty line, and a
  * first word that names no command, such as a bare address, read as a balance.
  *
  * @param argv - The words after `explorers`.
@@ -16,7 +16,7 @@ export async function runExplorersCli(argv: readonly string[]): Promise<void> {
       name: "explorers",
       version,
       description: "Unified multi-chain block explorer CLI",
-      tools: explorersTools(),
+      tools: explorersTools().filter((tool) => tool.name !== "explorers_balance_many"),
       commands: explorersCommands(),
       default: "providers",
       fallback: "balance",
