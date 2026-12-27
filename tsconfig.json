@@ -20,5 +20,5 @@
     "declarationMap": true,
     "sourceMap": true
   },
-  "include": ["src", "extensions/pi", "extensions/omp", "build.config.ts"]
+  "include": ["src", "extensions/pi", "extensions/omp", "build.config.ts", "test/types"]
 }

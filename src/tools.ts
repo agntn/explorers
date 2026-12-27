@@ -32,15 +32,17 @@ export function loadOperations(): Promise<Operations> {
   return operations;
 }
 
-let tools: readonly ToolDefinition[] | undefined;
+type ExplorerTools = ReturnType<typeof defineTools>;
+
+let tools: ExplorerTools | undefined;
 let commands: readonly ToolDefinition[] | undefined;
 
 /**
  * The explorer tools every surface gets, built on the first call so an import builds no schema.
  *
- * @returns {readonly ToolDefinition[]} The twelve tools, providers first.
+ * @returns {ExplorerTools} The twelve tools, providers first.
  */
-export function explorersTools(): readonly ToolDefinition[] {
+export function explorersTools(): ExplorerTools {
   tools ??= defineTools();
   return tools;
 }
@@ -142,9 +144,9 @@ function fields() {
 /**
  * Every tool for every surface, with the MCP description, which is all an MCP client reads.
  *
- * @returns {ToolDefinition[]} The tools, providers first.
+ * @returns {ExplorerTools} The tools in registration order.
  */
-function defineTools(): ToolDefinition[] {
+function defineTools() {
   const { route, address, history, raw } = fields();
   return [
     defineTool({
@@ -498,7 +500,7 @@ function defineTools(): ToolDefinition[] {
       },
       execute: async (args, { signal }) => (await loadOperations()).block(args, signal),
     }),
-  ];
+  ] as const;
 }
 
 /**
