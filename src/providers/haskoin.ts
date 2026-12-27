@@ -21,6 +21,8 @@ import type {
   ChainKey,
   ProviderCapabilities,
   ProviderConfig,
+  TokenBalance,
+  TokenBalanceOptions,
   Transaction,
   TxHistoryOptions,
   Utxo,
@@ -36,6 +38,9 @@ const MAX_OFFSET = 50_000;
 const UTXO_PAGE = 1000;
 
 const UTXO_PAGES = 10;
+
+const METADATA_BATCH = 4;
+const METADATA_LIMIT = 50;
 
 function assertChain(chain: ChainKey): void {
   if (chain !== "bitcoincash") throw new UnsupportedChainError(chain, Haskoin.key);
@@ -74,6 +79,43 @@ function amount() {
 
 function hash() {
   return z.string().regex(/^[0-9a-fA-F]{64}$/);
+}
+
+function cashTokens(response: unknown, nonZeroOnly: boolean): TokenBalance[] {
+  const row = z.object({
+    category: hash(),
+    confirmed: amount(),
+    unconfirmed: amount(),
+    nfts: z.number().int().nonnegative(),
+  });
+  const parsed = z.array(row).safeParse(response);
+  if (!parsed.success) throw new ExplorerError("Unexpected Haskoin tokens response", Haskoin.key);
+
+  const holdings: TokenBalance[] = [];
+  for (const { category, confirmed, unconfirmed, nfts } of parsed.data) {
+    const total = confirmed + unconfirmed;
+    if (total === 0n && (nonZeroOnly || nfts > 0)) continue;
+    const balance = total.toString();
+    holdings.push({
+      contract: category,
+      symbol: category,
+      decimals: 0,
+      balance,
+      balanceFormatted: balance,
+    });
+  }
+  return holdings;
+}
+
+function bcmrSchema() {
+  return z.object({
+    name: z.string().optional(),
+    token: z.object({
+      category: hash(),
+      symbol: z.string().trim().min(1),
+      decimals: z.number().int().min(0).max(255),
+    }),
+  });
 }
 
 /* A confirmed record names its block height; an unconfirmed one the time the mempool took it. */
@@ -254,7 +296,7 @@ export class Haskoin extends Provider {
       utxos: true,
       pubkeys: false,
       contractInfo: false,
-      tokenBalances: false,
+      tokenBalances: true,
       tokenTransfers: false,
       gasData: false,
       blockInfo: true,
@@ -332,6 +374,45 @@ export class Haskoin extends Provider {
     if (!parsed.success)
       throw new ExplorerError("Unexpected Haskoin transaction response", Haskoin.key);
     return mapTransaction(parsed.data, response);
+  }
+
+  override async getTokenBalances(
+    address: string,
+    chain: ChainKey = "bitcoincash",
+    options?: Readonly<TokenBalanceOptions>,
+  ): Promise<TokenBalance[]> {
+    assertChain(chain);
+    const response = await this.read(
+      `/address/${encodeURIComponent(cashAddress(address))}/tokens`,
+      `Address ${address}`,
+    );
+    const holdings = cashTokens(response, options?.nonZeroOnly ?? false);
+    if (!holdings.length) return holdings;
+
+    // A registry outage shouldn't hold the balances hostage.
+    const deadline = AbortSignal.timeout(5000);
+    const limit = Math.min(holdings.length, METADATA_LIMIT);
+    const schema = bcmrSchema();
+    for (let i = 0; i < limit && !deadline.aborted; i += METADATA_BATCH) {
+      const batch = holdings.slice(i, Math.min(i + METADATA_BATCH, limit));
+      await Promise.all(
+        batch.map(async (holding) => {
+          const url = `https://bcmr.paytaca.com/api/tokens/${holding.contract}/`;
+          const metadata = await this.getJSON<unknown>(url, { signal: deadline }).catch(
+            () => undefined,
+          );
+          const parsed = schema.safeParse(metadata);
+          if (!parsed.success || parsed.data.token.category !== holding.contract) return;
+          const { name, token } = parsed.data;
+          if (name) holding.name = name;
+          holding.symbol = token.symbol;
+          holding.decimals = token.decimals;
+          holding.balanceFormatted = formatWei(holding.balance, token.decimals);
+        }),
+      );
+      this.signal?.throwIfAborted();
+    }
+    return holdings;
   }
 
   /* Pages of 1000 outputs, ten at most; an address holding more gets the newest 10000. */
