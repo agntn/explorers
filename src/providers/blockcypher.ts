@@ -497,6 +497,7 @@ export class BlockCypher extends Provider {
         height: z.number().int().nonnegative(),
         prev_block: z.string(),
         time: z.string(),
+        received_time: z.string().optional().catch(undefined),
         n_tx: z.number().int().nonnegative(),
         ver: z.number().int(),
         mrkl_root: z.string(),
@@ -515,11 +516,13 @@ export class BlockCypher extends Provider {
     const block = parsed.data;
     if (block.height !== blockNumber)
       throw new NotFoundError(`Block ${blockNumber}`, BlockCypher.key);
+    const receivedAt = isoTime(block.received_time);
     return {
       number: block.height,
       hash: block.hash,
       parentHash: block.prev_block,
       timestamp: isoTime(block.time) ?? block.time,
+      ...(receivedAt && { receivedAt }),
       miner: "",
       txCount: block.n_tx,
       version: block.ver,

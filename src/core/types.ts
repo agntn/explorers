@@ -268,8 +268,10 @@ export interface BlockInfo {
   hash: string;
   /** Parent hash */
   parentHash: string;
-  /** Timestamp (ISO) */
+  /** Block header time (ISO) */
   timestamp: string;
+  /** When the explorer received the block (ISO), if it reports that time */
+  receivedAt?: string;
   /** Miner/validator address */
   miner: string;
   /** Gas used, absent where the explorer reports no gas at all, as on the Bitcoin family */

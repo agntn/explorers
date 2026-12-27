@@ -182,6 +182,7 @@ function describeBlock(name: string, block: Readonly<BlockInfo>): string[] {
     `[${name}] Block #${block.number}`,
     `Hash: ${block.hash}`,
     `Timestamp: ${block.timestamp}`,
+    ...(block.receivedAt ? [`Received by ${name}: ${block.receivedAt}`] : []),
     `Miner: ${block.miner}`,
     ...gas,
     `Transactions: ${block.txCount}`,
