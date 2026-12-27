@@ -104,6 +104,24 @@ describe("solscan provider", () => {
     ]);
   });
 
+  it("uses the first signer as the sender and keeps the full list in raw history", async () => {
+    const signers = ["fee-payer", ADDRESS];
+    stubJSON({
+      success: true,
+      data: [
+        { ...accountTransaction(0), signer: signers },
+        { ...accountTransaction(1), signer: [] },
+        { ...accountTransaction(2), signer: [ADDRESS] },
+      ],
+    });
+
+    await expect(provider.getTxHistory(ADDRESS, "solana", { limit: 3 })).resolves.toMatchObject([
+      { from: "fee-payer", raw: { signer: signers } },
+      { from: "", raw: { signer: [] } },
+      { from: ADDRESS },
+    ]);
+  });
+
   it("continues account history until the requested limit", async () => {
     const firstPage = Array.from({ length: 40 }, (_, index) => accountTransaction(index));
     const secondPage = Array.from({ length: 40 }, (_, index) => accountTransaction(index + 40));
@@ -214,7 +232,7 @@ describe("solscan provider", () => {
               block_id: 42,
               block_time: 1_700_000_000,
               fee: 5000,
-              signer: [ADDRESS],
+              signer: ["fee-payer", ADDRESS],
               status: 1,
               compute_units_consumed: 25000,
               programs_involved: ["program"],
@@ -245,6 +263,7 @@ describe("solscan provider", () => {
     await expect(provider.getTxDetail!("signature", "solana")).resolves.toMatchObject({
       hash: "signature",
       blockNumber: 42,
+      from: "fee-payer",
       gasUsed: "25000",
       status: "success",
     });
