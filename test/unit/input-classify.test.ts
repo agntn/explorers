@@ -150,6 +150,7 @@ describe("inferChain", () => {
     expect(inferChain(BITCOIN)).toBe("bitcoin");
     expect(inferChain("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq")).toBe("bitcoin");
     expect(inferChain("TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL")).toBe("tron");
+    expect(inferChain("wrap.near")).toBe("near");
     expect(inferChain("GNiT8AiCaMYPYW9uSgmq2qUsVjNgh1kdty")).toBe("bitcoingold");
     expect(inferChain("t1YQV51DKzKP63xJcynXuRfryMjfmgTJ7Jc")).toBe("zcash");
     expect(inferChain("bitcoincash:qz3yjg59ypg6jqpwhaxgvjj44jm4hdx0w5wsxw2qez")).toBe(

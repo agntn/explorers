@@ -248,4 +248,18 @@ export const builtins: readonly ProviderEntry[] = [
     defaultURL: "https://api.blockcypher.com/v1",
     load: () => import("./blockcypher.ts").then((m) => m.BlockCypher),
   },
+  {
+    key: "nearblocks",
+    chains: ["near"],
+    capabilities: [
+      "balances",
+      "txHistory",
+      "txDetail",
+      "tokenBalances",
+      "tokenTransfers",
+      "blockInfo",
+    ],
+    defaultURL: "https://api.nearblocks.io/v3",
+    load: () => import("./nearblocks.ts").then((m) => m.NearBlocks),
+  },
 ] satisfies readonly BuiltinProviderEntry[];

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { classify, entityPath, isIdentifier } from "../../utils/entities";
+import { addressPath, classify, entityPath, isIdentifier } from "../../utils/entities";
 import { CHAINS, chainIcon, chainLabel } from "../../utils/providers";
 
 const props = withDefaults(
@@ -136,6 +136,13 @@ function pick(example: (typeof EXAMPLES)[number]) {
             :label="
               kind === 'tx' ? 'Open transaction' : kind === 'block' ? 'Open block' : 'Open address'
             "
+          />
+          <UButton
+            v-if="kind === 'block' && chain === 'near' && /^\d{2,64}$/.test(query.trim())"
+            :to="addressPath(chain, query.trim())"
+            color="neutral"
+            variant="subtle"
+            label="Open as account"
           />
           <div v-if="examples" class="search-examples" aria-label="Examples">
             <UButton

@@ -1,4 +1,5 @@
-import { isIdentifier } from "#shared/identifier";
+import { Near } from "@agntn/chains";
+import { BLOCK_MAX, isIdentifier } from "#shared/identifier";
 import { hostPath } from "./format";
 import { chainInfo, isEvm } from "./providers";
 
@@ -18,6 +19,16 @@ const HEX_HASH_CHAINS = ["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "
  */
 export function classify(input: string, chain: string): EntityKind {
   const value = input.trim();
+  if (chain === "near") {
+    if (/^(?:0|[1-9]\d*)$/u.test(value) && Number(value) <= BLOCK_MAX) return "block";
+    if (!/[A-Z]/u.test(value)) return "address";
+    try {
+      new Near().assertTxid(value);
+      return "tx";
+    } catch {
+      return "address";
+    }
+  }
   if (/^\d+$/u.test(value)) return "block";
   if (chain === "sui" && /^0x[0-9a-fA-F]{64}$/u.test(value)) return "address";
   if (HEX_HASH_CHAINS.includes(chain) && /^[0-9a-fA-F]{64}$/u.test(value)) return "tx";
@@ -75,6 +86,7 @@ const EXTERNAL: Record<string, ExternalPattern> = {
   decred: { address: "/address/{id}", tx: "/tx/{id}", block: "/block/{id}" },
   stellar: { address: "/account/{id}", tx: "/tx/{id}", block: "/ledger/{id}" },
   xrpl: { address: "/accounts/{id}", tx: "/transactions/{id}", block: "/ledgers/{id}" },
+  near: { address: "/address/{id}", tx: "/txns/{id}", block: "/blocks/{id}" },
 };
 
 /** The same entity on the chain's own explorer, or null when the pattern is unknown. */
