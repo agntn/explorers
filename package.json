@@ -1,6 +1,6 @@
 {
   "name": "@agntn/explorers",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Multi-chain block explorers for humans and agents, with a TypeScript library and CLI",
   "keywords": [
     "omp-extension",
