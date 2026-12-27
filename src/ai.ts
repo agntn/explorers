@@ -1,28 +1,17 @@
 /** Vercel AI SDK tools over the same definitions MCP, Pi, OMP and the CLI read. */
-import { toAiTools } from "@agntn/tools/ai";
-import type { Tool } from "ai";
+import { type AiTools, toAiTools } from "@agntn/tools/ai";
 import { explorersTools } from "./tools.ts";
 
+type ExplorerAiTools = AiTools<ReturnType<typeof explorersTools>>;
+
 /** The name each explorer tool answers to, the same on every host. */
-export type ExplorersToolName =
-  | "explorers_providers"
-  | "explorers_balance"
-  | "explorers_tx_history"
-  | "explorers_tx_detail"
-  | "explorers_tx_outspends"
-  | "explorers_utxos"
-  | "explorers_pubkey"
-  | "explorers_contract"
-  | "explorers_tokens"
-  | "explorers_token_transfers"
-  | "explorers_gas"
-  | "explorers_block";
+export type ExplorersToolName = keyof ExplorerAiTools;
 
 /**
  * Every explorer tool for the AI SDK, keyed by its MCP name. A fresh map per call, so trim it freely.
  *
- * @returns {Record<ExplorersToolName, Tool>} The AI SDK tools, providers first.
+ * @returns {ExplorerAiTools} Each tool takes the input its schema describes.
  */
-export function explorersAiTools(): Record<ExplorersToolName, Tool> {
-  return toAiTools(explorersTools()) as Record<ExplorersToolName, Tool>;
+export function explorersAiTools(): ExplorerAiTools {
+  return toAiTools(explorersTools());
 }
