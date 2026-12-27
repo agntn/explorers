@@ -175,6 +175,10 @@ const baseFeeText = computed(() => {
           <dt>Timestamp</dt>
           <dd>{{ block.timestamp }}</dd>
         </div>
+        <div v-if="block.receivedAt">
+          <dt>Received by {{ providerLabel(answer.provider) }}</dt>
+          <dd>{{ block.receivedAt }}</dd>
+        </div>
         <div>
           <dt>Producer</dt>
           <dd>

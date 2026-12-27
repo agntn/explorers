@@ -7,6 +7,7 @@ import {
 } from "../../src/core/errors.ts";
 import { create } from "../../src/core/registry.ts";
 import { BlockCypher } from "../../src/providers/blockcypher.ts";
+import { describeResult } from "../../src/tool-lines.ts";
 
 const BASE = "https://api.blockcypher.com/v1";
 
@@ -881,6 +882,7 @@ describe("blockcypher provider", () => {
       hash: BLOCK.hash,
       parentHash: BLOCK.prev_block,
       timestamp: "2023-06-29T00:01:25.000Z",
+      receivedAt: "2023-06-29T00:03:35.419Z",
       miner: "",
       txCount: 421,
       version: 536_870_912,
@@ -889,7 +891,22 @@ describe("blockcypher provider", () => {
       nonce: 1_729_419_803,
       size: 151_230,
     });
+    expect(describeResult("explorers_block", { provider: "blockcypher", data: block })).toContain(
+      "Received by blockcypher: 2023-06-29T00:03:35.419Z",
+    );
   });
+
+  it.each([undefined, null, "not a date"])(
+    "keeps the header time alone when received_time is %s",
+    async (received_time) => {
+      stubApi(() => ({ ...BLOCK, received_time }));
+
+      const block = await new BlockCypher().getBlockInfo(BLOCK.height, "litecoin");
+
+      expect(block.timestamp).toBe("2023-06-29T00:01:25.000Z");
+      expect(block).not.toHaveProperty("receivedAt");
+    },
+  );
 
   it("names a block past the tip as missing", async () => {
     stubApi(() => jsonResponse(MISSING_BLOCK, 404));
