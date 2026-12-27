@@ -1,5 +1,6 @@
 /** The longest real identifier, a Cardano address, is 103 characters. */
 export const IDENTIFIER_MAX = 128;
+export const BLOCK_MAX = 2_000_000_000;
 
 /**
  * An address, an ENS name or a hash as the chains spell them: letters, digits, dots, dashes,

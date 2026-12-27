@@ -5,6 +5,8 @@ import {
   NotFoundError,
   UnsupportedChainError,
 } from "../../src/core/errors.ts";
+import { classify } from "../../docs/app/utils/entities.ts";
+import { hasNextPage } from "../../docs/app/utils/providers.ts";
 import { resolveInput } from "../../src/core/input.ts";
 import { create } from "../../src/core/registry.ts";
 import { normalizeChain } from "../../src/core/types.ts";
@@ -62,6 +64,25 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+describe("NEAR explorer", () => {
+  it("checks decoded hashes and keeps numeric accounts outside the block range", () => {
+    expect(classify(HASH, "near")).toBe("tx");
+    expect(classify("A".repeat(32), "near")).toBe("address");
+    expect(classify("1".repeat(32), "near")).toBe("address");
+    expect(classify("1234567890", "near")).toBe("block");
+    expect(classify("2000000001", "near")).toBe("address");
+    expect(classify("001", "near")).toBe("address");
+  });
+
+  it("stops a full page at the NearBlocks window, not at every provider's tenth page", () => {
+    const list = { provider: "nearblocks", count: 25, limit: 25, page: 10 };
+    expect(hasNextPage({ ...list, page: 9 })).toBe(true);
+    expect(hasNextPage(list)).toBe(false);
+    expect(hasNextPage({ ...list, provider: "etherscan" })).toBe(true);
+    expect(hasNextPage({ ...list, page: 1, count: 24 })).toBe(false);
+  });
 });
 
 describe("nearblocks provider", () => {

@@ -1,4 +1,5 @@
-import { isIdentifier } from "#shared/identifier";
+import { Near } from "@agntn/chains";
+import { BLOCK_MAX, isIdentifier } from "#shared/identifier";
 import { hostPath } from "./format";
 import { chainInfo, isEvm } from "./providers";
 
@@ -18,11 +19,17 @@ const HEX_HASH_CHAINS = ["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "
  */
 export function classify(input: string, chain: string): EntityKind {
   const value = input.trim();
-  if (/^\d+$/u.test(value) && (chain !== "near" || value.length <= 10)) return "block";
   if (chain === "near") {
-    /** Lowercase base58 doubles as an account ID. */
-    return /[A-Z]/u.test(value) && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/u.test(value) ? "tx" : "address";
+    if (/^(?:0|[1-9]\d*)$/u.test(value) && Number(value) <= BLOCK_MAX) return "block";
+    if (!/[A-Z]/u.test(value)) return "address";
+    try {
+      new Near().assertTxid(value);
+      return "tx";
+    } catch {
+      return "address";
+    }
   }
+  if (/^\d+$/u.test(value)) return "block";
   if (chain === "sui" && /^0x[0-9a-fA-F]{64}$/u.test(value)) return "address";
   if (HEX_HASH_CHAINS.includes(chain) && /^[0-9a-fA-F]{64}$/u.test(value)) return "tx";
   if (chain === "solana" && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/u.test(value)) return "tx";

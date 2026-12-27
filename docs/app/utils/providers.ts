@@ -1,5 +1,10 @@
 import snapshot from "../data/explorers.json";
 
+export function hasNextPage(list: Readonly<{ provider: string; page: number; count: number; limit: number }>): boolean {
+  if (list.count < list.limit) return false;
+  return list.provider !== "nearblocks" || (list.page + 1) * list.limit <= 250;
+}
+
 /** One capability flag of `ProviderCapabilities`, as the registry lists them. */
 export type Capability =
   | "balances"

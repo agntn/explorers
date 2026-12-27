@@ -21,7 +21,7 @@ import {
   UnsupportedChainError,
   UnsupportedOperationError,
 } from "@agntn/explorers";
-import { IDENTIFIER_MAX, isIdentifier } from "#shared/identifier";
+import { BLOCK_MAX, IDENTIFIER_MAX, isIdentifier } from "#shared/identifier";
 
 type Query = Record<string, unknown>;
 
@@ -37,7 +37,7 @@ export const LIMITS = {
   /** Unspent outputs returned from one read. */
   utxos: 50,
   /** Highest block number the page accepts; well past every chain's height. */
-  block: 2_000_000_000,
+  block: BLOCK_MAX,
 } as const;
 
 /** Seconds an answer stays cached, per operation. */

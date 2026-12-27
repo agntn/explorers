@@ -1,6 +1,7 @@
 <script setup lang="ts">
-/** Previous and next for a list the worker pages; the parent owns the page number. */
-defineProps<{ page: number; count: number; limit: number; loading: boolean }>();
+import { hasNextPage } from "../../utils/providers";
+
+const props = defineProps<{ page: number; count: number; limit: number; loading: boolean; provider: string }>();
 
 const emit = defineEmits<{ change: [page: number] }>();
 </script>
@@ -23,7 +24,7 @@ const emit = defineEmits<{ change: [page: number] }>();
       square
       icon="i-lucide-chevron-right"
       aria-label="Next page"
-      :disabled="count < limit || loading"
+      :disabled="loading || !hasNextPage(props)"
       @click="emit('change', page + 1)"
     />
   </div>
