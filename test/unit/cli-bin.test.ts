@@ -150,6 +150,7 @@ const builds = [
 const toolNames = [
   "explorers_providers",
   "explorers_balance",
+  "explorers_balance_many",
   "explorers_tx_history",
   "explorers_tx_detail",
   "explorers_tx_outspends",
