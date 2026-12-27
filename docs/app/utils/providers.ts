@@ -242,6 +242,13 @@ const PRESENTATION: Record<string, ProviderPresentation> = {
     envVars: [],
     blurb: "Bitcoin, Litecoin, Dogecoin and Dash from BlockCypher, keyless. A hundred requests an hour, which is plenty to keep a Litecoin read alive when litecoinspace.org stalls.",
   },
+  nearblocks: {
+    label: "NearBlocks",
+    icon: "i-lucide-layers",
+    envVars: ["NEARBLOCKS_API_KEY"],
+    optionalKey: true,
+    blurb: "Liquid NEAR in yoctoNEAR, transactions, blocks and fungible tokens. No key needed. Looking for wrapped NEAR? Ask for tokens.",
+  },
   ecash: {
     label: "eCash Explorer",
     icon: "i-lucide-receipt-text",
@@ -311,6 +318,7 @@ const CHAIN_ICONS: Record<string, string> = {
   decred: "i-token-dcr",
   stellar: "i-token-xlm",
   xrpl: "i-token-xrp",
+  near: "i-token-near",
 };
 
 export interface ChainInfo extends ChainSnapshot {
@@ -321,11 +329,7 @@ export const CHAINS: readonly ChainInfo[] = (snapshot.chains as readonly ChainSn
   (chain) => ({ ...chain, icon: CHAIN_ICONS[chain.key] ?? "i-lucide-layers" }),
 );
 
-/**
- * Decimals of each chain's native unit, as the providers pass them to `formatWei()`: 18 on EVM
- * chains, 8 on the Bitcoin family and Decred, 2 on eCash, 9 on Solana, TON and Sui, 6 on TRON
- * and Cardano, 8 on Aptos, 12 on Arweave, 7 on Stellar, 6 on the XRP Ledger. Used to show a fee the library returns in the smallest unit.
- */
+/** Native decimals for displaying fees in whole coins. EVM chains use the default. */
 const NATIVE_DECIMALS: Record<string, number> = {
   bitcoin: 8,
   bitcoincash: 8,
@@ -347,6 +351,7 @@ const NATIVE_DECIMALS: Record<string, number> = {
   decred: 8,
   stellar: 7,
   xrpl: 6,
+  near: 24,
 };
 
 export function nativeDecimals(chain: string): number {

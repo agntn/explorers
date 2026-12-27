@@ -43,7 +43,7 @@ export function readProvider(query: Query): string | undefined {
   return value;
 }
 
-/** `configured` means a read can start here: keyless, key present, or a key the provider treats as optional (Blockchair). */
+/** `configured` means a read can start here: keyless, key present, or an optional key. */
 function providerStatus(key: string): ProviderStatus {
   const info = providerInfo(key);
   const envVars = info?.envVars ?? [];
@@ -88,10 +88,11 @@ const PAGED_HISTORY = new Set([
   "ecash",
   "xrpscan",
   "blockcypher",
+  "nearblocks",
 ]);
 
 /** Same for `getTokenTransfers`. */
-const PAGED_TRANSFERS = new Set(["etherscan", "blockscout", "horizon"]);
+const PAGED_TRANSFERS = new Set(["etherscan", "blockscout", "horizon", "nearblocks"]);
 
 export function pagesHistory(provider: string): boolean {
   return PAGED_HISTORY.has(provider);

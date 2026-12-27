@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/explorers)](https://npmx.dev/package/@agntn/explorers)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/explorers)
 
-🔭 Twenty-three block explorers, 32 chains, one shape. You ask for a balance, you get a balance. Same object on Ethereum, Bitcoin, Solana, Cardano or Stellar, from your terminal, your TypeScript or your agent, and nobody has to know what Insight is.
+🔭 Twenty-four block explorers, 33 chains, one shape. You ask for a balance, you get a balance. Same object on Ethereum, Bitcoin, Solana, Cardano or Stellar, from your terminal, your TypeScript or your agent, and nobody has to know what Insight is.
 
 ## Why?
 
@@ -17,8 +17,8 @@ Docs and a live explorer: [explorers.agntn.dev](https://explorers.agntn.dev).
 
 ## ✨ Features
 
-- 🧩 **Twenty-three backends, one contract.** Etherscan, Blockscout, Blockchair, Mempool, Blockstream, Solscan, Helius, TONAPI, TRONSCAN, Aptos, Blockberry, Koios, Turbo, ar.io, arweave.net, dcrdata, Horizon, WhatsOnChain, Blockbook, Haskoin, eCash Explorer, XRPSCAN and BlockCypher, and from your side they all look the same.
-- ⛓️ **32 chains.** Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Gnosis, Linea, Berachain, zkSync, Scroll, Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Dogecoin, Dash, Pepecoin, eCash, Zcash, Solana, TON, TRON, Aptos, Sui, Cardano, Arweave, Decred, Stellar and the XRP Ledger.
+- 🧩 **Twenty-four backends, one contract.** Etherscan, Blockscout, Blockchair, Mempool, Blockstream, Solscan, Helius, TONAPI, TRONSCAN, Aptos, Blockberry, Koios, Turbo, ar.io, arweave.net, dcrdata, Horizon, WhatsOnChain, Blockbook, Haskoin, eCash Explorer, XRPSCAN, BlockCypher and [NearBlocks](https://nearblocks.io/).
+- ⛓️ **33 chains.** Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Gnosis, Linea, Berachain, zkSync, Scroll, Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Dogecoin, Dash, Pepecoin, eCash, Zcash, Solana, TON, TRON, Aptos, Sui, Cardano, Arweave, Decred, Stellar, the XRP Ledger and NEAR.
 - 🔢 **Amounts stay exact.** Strings in the smallest unit. Your 0.1 ETH is `100000000000000000` and it stays that way.
 - 🖥️ **CLI, library, MCP, Pi, OMP and AI SDK.** Whatever you're holding, same commands, same objects.
 - 🏷️ **ENS just works.** `vitalik.eth` wherever an Ethereum address would go, no extra dependency.
@@ -69,6 +69,7 @@ explorers balance bc1qjvm9jkrjw9uvsn8905dwa6eau0guyc9laau03a -c btc
 explorers utxos bc1qjvm9jkrjw9uvsn8905dwa6eau0guyc9laau03a -c btc
 explorers pubkey 1XPTgDRhN8RFnzniWCddobD9iKZatrvH4
 explorers tokens vitalik.eth
+explorers transfers wrap.near -c near -t wrap.near -n 5
 explorers gas -c base
 explorers block 1000 -c dcr
 explorers providers
@@ -122,8 +123,8 @@ Every spend from a P2PKH or P2WPKH address leaves its key on chain, and a taproo
 | `utxos`        | Unspent outputs on Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Pepecoin | `explorers utxos bc1q... -c btc`     |
 | `pubkey`       | Whether an address has shown its public key, on Bitcoin, Litecoin, Pepecoin            | `explorers pubkey 1XPTgDRhN8...`     |
 | `contract`     | ABI, source and verification status                                                    | `explorers contract 0x1f984...`      |
-| `tokens`       | ERC-20, SPL, CashTokens and Cardano native holdings                                    | `explorers tokens vitalik.eth`       |
-| `transfers`    | ERC-20 transfer history for an address                                                 | `explorers transfers vitalik.eth`    |
+| `tokens`       | Token holdings, including CashTokens, Cardano native assets and NEAR fungible tokens   | `explorers tokens vitalik.eth`       |
+| `transfers`    | Token transfers on EVM chains, Stellar and NEAR                                        | `explorers transfers vitalik.eth`    |
 | `gas`          | Current gas prices                                                                     | `explorers gas -c base`              |
 | `block`        | Block data by number                                                                   | `explorers block 18000000`           |
 | `providers`    | Registered providers and their capabilities                                            | `explorers providers`                |
@@ -176,6 +177,7 @@ That's most of it, really. `create()` loads one provider and nothing else. `with
 | **ecash**        | None                            | ecash                                                                                 | tx history, block                                                                     |
 | **xrpscan**      | None                            | xrpl                                                                                  | balances, tx detail/history, tokens, block                                            |
 | **blockcypher**  | None                            | bitcoin, litecoin, dogecoin, dash                                                     | balances, tx detail/history, utxos, block                                             |
+| **nearblocks**   | Optional `NEARBLOCKS_API_KEY`   | near                                                                                  | balances, tx detail/history, transfers, tokens, block                                 |
 
 Aptos is in the table so you don't ask why it's not in the table. Aptos Explorer has no documented account or history API. So it's registered, does nothing and throws `UnsupportedOperationError` if you insist.
 
@@ -236,7 +238,7 @@ Nodes. No RPC, no `eth_call`, no fullnode anything, that's not this package. Als
 
 ## 🧩 Adding a provider
 
-Want a twentieth? A class extending `Provider` and an entry in `builtins`, and there's a test that notices when you skip one. The build finds the file on its own now, so that's one less line to forget. Walkthrough: [Custom providers](https://explorers.agntn.dev/guide/custom).
+Want another one? A class extending `Provider` and an entry in `builtins`, and there's a test that notices when you skip one. The build finds the file on its own now, so that's one less line to forget. Walkthrough: [Custom providers](https://explorers.agntn.dev/guide/custom).
 
 ## 🛠️ Development
 

@@ -169,6 +169,7 @@ describe("explorers commands", () => {
         TRONSCAN_API_KEY: "",
         BLOCKBERRY_API_KEY: "configured",
         WHATSONCHAIN_API_KEY: "",
+        NEARBLOCKS_API_KEY: "",
       },
       message:
         'Operation "getTxDetail" not supported by blockberry; no provider serves this read on sui',

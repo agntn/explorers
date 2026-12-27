@@ -1,6 +1,6 @@
 {
   "version": "0.7.1",
-  "generatedAt": "2026-12-27T15:30:49.647Z",
+  "generatedAt": "2026-12-27T20:01:27.133Z",
   "providers": [
     {
       "key": "etherscan",
@@ -316,6 +316,7 @@
         "txHistory",
         "txDetail",
         "utxos",
+        "tokenBalances",
         "blockInfo"
       ],
       "defaultURL": "https://api.haskoin.com/bch",
@@ -365,6 +366,22 @@
       ],
       "defaultURL": "https://api.blockcypher.com/v1",
       "defaultChain": "bitcoin"
+    },
+    {
+      "key": "nearblocks",
+      "chains": [
+        "near"
+      ],
+      "capabilities": [
+        "balances",
+        "txHistory",
+        "txDetail",
+        "tokenBalances",
+        "tokenTransfers",
+        "blockInfo"
+      ],
+      "defaultURL": "https://api.nearblocks.io/v3",
+      "defaultChain": "near"
     }
   ],
   "chains": [
@@ -706,6 +723,16 @@
       "explorer": "https://insight.dash.org/insight",
       "providers": [
         "blockcypher"
+      ]
+    },
+    {
+      "key": "near",
+      "name": "NEAR Protocol",
+      "symbol": "NEAR",
+      "type": "near",
+      "explorer": "https://nearblocks.io",
+      "providers": [
+        "nearblocks"
       ]
     }
   ]

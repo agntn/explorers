@@ -42,9 +42,14 @@ const ENV_MAP: Record<string, string[]> = {
   ecash: [],
   xrpscan: [],
   blockcypher: [],
+  nearblocks: ["NEARBLOCKS_API_KEY"],
 };
 
-const OPTIONAL_CREDENTIAL_PROVIDERS: readonly string[] = ["blockchair", "whatsonchain"];
+const OPTIONAL_CREDENTIAL_PROVIDERS: readonly string[] = [
+  "blockchair",
+  "whatsonchain",
+  "nearblocks",
+];
 
 /** Provider-specific default chains */
 export const PROVIDER_DEFAULT_CHAIN: Partial<Record<string, ChainKey>> = {
@@ -68,6 +73,7 @@ export const PROVIDER_DEFAULT_CHAIN: Partial<Record<string, ChainKey>> = {
   ecash: "ecash",
   xrpscan: "xrpl",
   blockcypher: "bitcoin",
+  nearblocks: "near",
 };
 
 function hasConfiguredCredentials(envKeys: readonly string[]): boolean {

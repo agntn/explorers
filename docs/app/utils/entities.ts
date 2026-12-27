@@ -18,7 +18,11 @@ const HEX_HASH_CHAINS = ["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "
  */
 export function classify(input: string, chain: string): EntityKind {
   const value = input.trim();
-  if (/^\d+$/u.test(value)) return "block";
+  if (/^\d+$/u.test(value) && (chain !== "near" || value.length <= 10)) return "block";
+  if (chain === "near") {
+    /** Lowercase base58 doubles as an account ID. */
+    return /[A-Z]/u.test(value) && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/u.test(value) ? "tx" : "address";
+  }
   if (chain === "sui" && /^0x[0-9a-fA-F]{64}$/u.test(value)) return "address";
   if (HEX_HASH_CHAINS.includes(chain) && /^[0-9a-fA-F]{64}$/u.test(value)) return "tx";
   if (chain === "solana" && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/u.test(value)) return "tx";
@@ -75,6 +79,7 @@ const EXTERNAL: Record<string, ExternalPattern> = {
   decred: { address: "/address/{id}", tx: "/tx/{id}", block: "/block/{id}" },
   stellar: { address: "/account/{id}", tx: "/tx/{id}", block: "/ledger/{id}" },
   xrpl: { address: "/accounts/{id}", tx: "/transactions/{id}", block: "/ledgers/{id}" },
+  near: { address: "/address/{id}", tx: "/txns/{id}", block: "/blocks/{id}" },
 };
 
 /** The same entity on the chain's own explorer, or null when the pattern is unknown. */
