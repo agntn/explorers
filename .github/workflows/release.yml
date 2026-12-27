@@ -91,7 +91,7 @@ jobs:
               args: ['--frozen-lockfile']
       # cli-bin.test.ts starts dist/cli.mjs and refuses a stale build.
       - run: pnpm build
-      - run: pnpm test:run
+      - run: pnpm test
 
   # the chained dispatch lands here on the vX.Y.Z tag; build the tarball
   pack:
