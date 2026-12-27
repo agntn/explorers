@@ -19,7 +19,7 @@ catalog:
 catalogs:
   deps:
     "@agntn/chains": 0.6.2
-    "@agntn/tools": 0.4.0
+    "@agntn/tools": 0.5.0
     "@modelcontextprotocol/server": 2.4.0
     better-sqlite3: 12.11.1
     docus: 5.15.1

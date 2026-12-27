@@ -17,14 +17,6 @@ import explorersOmpExtension from "../../extensions/omp/explorers.ts";
 import "../../src/providers/index.ts";
 import { explorersTools } from "../../src/tools.ts";
 
-class TestText {
-  constructor(private readonly text: string) {}
-
-  render(): readonly string[] {
-    return this.text.split("\n");
-  }
-}
-
 interface RegisteredExtension {
   label: string | undefined;
   tools: Map<string, ToolDefinition>;
@@ -35,7 +27,7 @@ async function registerExtensionTools(): Promise<RegisteredExtension> {
   const tools = new Map<string, ToolDefinition>();
   let label: string | undefined;
   const api = {
-    pi: { Text: TestText },
+    pi: {},
     typebox: { Type: { Unsafe: (schema: unknown) => schema } },
     setLabel(value: string) {
       label = value;
@@ -130,7 +122,6 @@ export const explorersTools = () => [defineTool({
         `import extension from "./package/extensions/omp/explorers.ts";
 const tools = new Map<string, any>();
 await extension({
-  pi: { Text: class {} },
   typebox: { Type: { Unsafe: (schema: unknown) => schema } },
   setLabel() {},
   registerTool(tool: any) { tools.set(tool.name, tool); },
@@ -197,6 +188,18 @@ console.log(result.content[0].text);
     const [url] = fetchMock.mock.calls[0] ?? [];
     expect(String(url)).toContain("/token-transfers?type=ERC-20");
     expect(String(url)).not.toContain("token=");
+  });
+
+  it("rewraps the progress message when the terminal shrinks without a host Text class", async () => {
+    const tool = requireTool((await registerExtensionTools()).tools, "explorers_balance");
+    const progress = tool.renderResult?.(
+      { content: [], details: undefined },
+      { expanded: false, isPartial: true },
+      plainTheme,
+      {} as never,
+    );
+    expect(progress?.render(40)).toEqual(["Asking the explorer…"]);
+    expect(progress?.render(10)).toEqual(["Asking the", " explorer…"]);
   });
 
   it("hands the model compact JSON and draws the answer from its details", async () => {
