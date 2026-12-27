@@ -107,7 +107,7 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.31.0",
   "omp": {
     "extensions": [
       "./extensions/omp/explorers.ts"
