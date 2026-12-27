@@ -121,13 +121,100 @@ describe("haskoin provider", () => {
       utxos: true,
       pubkeys: false,
       contractInfo: false,
-      tokenBalances: false,
+      tokenBalances: true,
       tokenTransfers: false,
       gasData: false,
       blockInfo: true,
     });
     expect(provider.getGasData).toBeUndefined();
-    expect(provider.getTokenBalances).toBeUndefined();
+  });
+
+  it("adds CashTokens in base units before applying the BCMR scale", async () => {
+    const category = "b38a33f750f84c5c169a6f23cb873e6e79605021585d4f3408789689ed87f366";
+    const urls = stubApi((url) =>
+      url.hostname === "bcmr.paytaca.com"
+        ? { name: "Moria USDv1", token: { category, symbol: "MUSDv1", decimals: 2 } }
+        : [
+            { category: SWEEP, confirmed: "0", unconfirmed: "0", nfts: 5 },
+            { category, confirmed: "9007199254740992", unconfirmed: "7", nfts: 1 },
+          ],
+    );
+    const provider = new Haskoin();
+    expect(await provider.getTokenBalances(LEGACY_P2PKH)).toEqual([
+      {
+        contract: category,
+        name: "Moria USDv1",
+        symbol: "MUSDv1",
+        decimals: 2,
+        balance: "9007199254740999",
+        balanceFormatted: "90071992547409.99",
+      },
+    ]);
+    expect(urls.map(String)).toEqual([
+      `${BASE}/address/${encodeURIComponent(CASHADDR_P2PKH)}/tokens`,
+      `https://bcmr.paytaca.com/api/tokens/${category}/`,
+    ]);
+  });
+
+  it("keeps raw holdings in order when BCMR fails or answers for another category", async () => {
+    const urls = stubApi((url) => {
+      if (url.hostname !== "bcmr.paytaca.com")
+        return [
+          { category: FUNDING, confirmed: "0", unconfirmed: "1", nfts: 0 },
+          { category: PENDING, confirmed: "0", unconfirmed: "0", nfts: 0 },
+          { category: SWEEP, confirmed: "2", unconfirmed: "0", nfts: 0 },
+        ];
+      if (url.pathname.includes(FUNDING)) return new Response("Unavailable", { status: 503 });
+      return { token: { category: FUNDING, symbol: "WRONG", decimals: 2 } };
+    });
+    const provider = new Haskoin();
+    expect(await provider.getTokenBalances(PUZZLE, "bitcoincash", { nonZeroOnly: true })).toEqual([
+      { contract: FUNDING, symbol: FUNDING, decimals: 0, balance: "1", balanceFormatted: "1" },
+      { contract: SWEEP, symbol: SWEEP, decimals: 0, balance: "2", balanceFormatted: "2" },
+    ]);
+    expect(urls.some((url) => url.pathname.includes(PENDING))).toBe(false);
+    expect((await provider.getTokenBalances(PUZZLE)).map((row) => row.balance)).toEqual([
+      "1",
+      "0",
+      "2",
+    ]);
+  });
+
+  it("caps registry lookups without dropping the remaining holdings", async () => {
+    const rows = Array.from({ length: 51 }, (_, index) => ({
+      category: index.toString(16).padStart(64, "0"),
+      confirmed: "42",
+      unconfirmed: "0",
+      nfts: 0,
+    }));
+    const urls = stubApi((url) =>
+      url.hostname === "bcmr.paytaca.com"
+        ? { token: { category: url.pathname.split("/")[3], symbol: "TEST", decimals: 1 } }
+        : rows,
+    );
+    const holdings = await new Haskoin().getTokenBalances(PUZZLE);
+    expect(urls.filter((url) => url.hostname === "bcmr.paytaca.com")).toHaveLength(50);
+    expect(holdings[49]?.balanceFormatted).toBe("4.2");
+    expect(holdings[50]?.balanceFormatted).toBe("42");
+  });
+
+  it("propagates cancellation during a metadata read", async () => {
+    const controller = new AbortController();
+    stubApi((url) => {
+      if (url.hostname === "bcmr.paytaca.com") controller.abort();
+      return [{ category: FUNDING, confirmed: "1", unconfirmed: "0", nfts: 0 }];
+    });
+    await expect(
+      new Haskoin({ signal: controller.signal }).getTokenBalances(PUZZLE),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("rejects malformed categories before contacting BCMR", async () => {
+    const urls = stubApi(() => [{ category: "../", confirmed: "1", unconfirmed: "0", nfts: 0 }]);
+    await expect(new Haskoin().getTokenBalances(PUZZLE)).rejects.toThrow(
+      "Unexpected Haskoin tokens",
+    );
+    expect(urls).toHaveLength(1);
   });
 
   it("reads the balance, the totals and the unspent mempool outputs", async () => {

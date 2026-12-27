@@ -223,7 +223,7 @@ export const builtins: readonly ProviderEntry[] = [
   {
     key: "haskoin",
     chains: ["bitcoincash"],
-    capabilities: ["balances", "txHistory", "txDetail", "utxos", "blockInfo"],
+    capabilities: ["balances", "txHistory", "txDetail", "utxos", "tokenBalances", "blockInfo"],
     defaultURL: "https://api.haskoin.com/bch",
     load: () => import("./haskoin.ts").then((m) => m.Haskoin),
   },

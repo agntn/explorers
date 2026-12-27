@@ -122,7 +122,7 @@ Every spend from a P2PKH or P2WPKH address leaves its key on chain, and a taproo
 | `utxos`        | Unspent outputs on Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Pepecoin | `explorers utxos bc1q... -c btc`     |
 | `pubkey`       | Whether an address has shown its public key, on Bitcoin, Litecoin, Pepecoin            | `explorers pubkey 1XPTgDRhN8...`     |
 | `contract`     | ABI, source and verification status                                                    | `explorers contract 0x1f984...`      |
-| `tokens`       | ERC-20, SPL and Cardano native holdings                                                | `explorers tokens vitalik.eth`       |
+| `tokens`       | ERC-20, SPL, CashTokens and Cardano native holdings                                    | `explorers tokens vitalik.eth`       |
 | `transfers`    | ERC-20 transfer history for an address                                                 | `explorers transfers vitalik.eth`    |
 | `gas`          | Current gas prices                                                                     | `explorers gas -c base`              |
 | `block`        | Block data by number                                                                   | `explorers block 18000000`           |
@@ -172,7 +172,7 @@ That's most of it, really. `create()` loads one provider and nothing else. `with
 | **horizon**      | None                            | stellar                                                                               | balances, tx detail/history, transfers, tokens, gas, block                            |
 | **whatsonchain** | Optional `WHATSONCHAIN_API_KEY` | bitcoinsv                                                                             | balances, tx detail/history, utxos, block                                             |
 | **blockbook**    | None                            | bitcoingold                                                                           | balances, tx detail/history, utxos, block                                             |
-| **haskoin**      | None                            | bitcoincash                                                                           | balances, tx detail/history, utxos, block                                             |
+| **haskoin**      | None                            | bitcoincash                                                                           | balances, tx detail/history, utxos, tokens, block                                     |
 | **ecash**        | None                            | ecash                                                                                 | tx history, block                                                                     |
 | **xrpscan**      | None                            | xrpl                                                                                  | balances, tx detail/history, tokens, block                                            |
 | **blockcypher**  | None                            | bitcoin, litecoin, dogecoin, dash                                                     | balances, tx detail/history, utxos, block                                             |
