@@ -1,7 +1,7 @@
 /** OMP extension: the explorer tools, one definition each, shared with MCP, Pi and the CLI. */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { registerOmpTools, type OmpRenderers } from "@agntn/tools/omp";
+import { registerOmpTools, terminalRows, type OmpRenderers } from "@agntn/tools/omp";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import type * as ExplorersTools from "../../src/tools.ts";
 
@@ -28,18 +28,17 @@ export default async function explorersOmpExtension(pi: ExtensionAPI): Promise<v
   pi.setLabel("Explorers");
   const { describeCall, explorersTools, terminalLines } = await loadTools();
   const tools = explorersTools();
-  const { Text } = pi.pi;
   const renderers = Object.fromEntries(
     tools.map((tool): [string, OmpRenderers] => [
       tool.name,
       {
         describeCall,
         renderResult(result, { expanded, isPartial }, theme) {
-          if (isPartial) return new Text(theme.fg("warning", "Asking the explorer…"), 0, 0);
-          return new Text(terminalLines(tool.name, { result, expanded }).join("\n"), 0, 0);
+          if (isPartial) return terminalRows(theme.fg("warning", "Asking the explorer…"));
+          return terminalRows(terminalLines(tool.name, { result, expanded }).join("\n"));
         },
       },
     ]),
   );
-  registerOmpTools(pi, tools, { Text, renderers });
+  registerOmpTools(pi, tools, { renderers });
 }
