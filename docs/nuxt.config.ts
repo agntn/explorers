@@ -27,7 +27,7 @@ export default defineNuxtConfig({
   llms: {
     title: "@agntn/explorers",
     description:
-      "Twenty-three block explorer APIs behind one TypeScript contract: balances, transactions, token transfers, contracts, tokens, gas and blocks on 31 chains. Library, CLI and agent tools.",
+      "Twenty-three block explorer APIs behind one TypeScript contract: balances, transactions, token transfers, contracts, tokens, gas and blocks on 32 chains. Library, CLI and agent tools.",
     sections: [
       {
         title: "Guide",
@@ -46,7 +46,7 @@ export default defineNuxtConfig({
           {
             title: "Explorer",
             description:
-              "Search an address, an ENS name, a transaction hash or a block number on any of the 31 chains and open its page.",
+              "Search an address, an ENS name, a transaction hash or a block number on any of the 32 chains and open its page.",
             href: "https://explorers.agntn.dev/explorer",
           },
           {

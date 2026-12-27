@@ -1,5 +1,5 @@
 /**
- * BlockCypher provider for Bitcoin, Litecoin and Dogecoin.
+ * BlockCypher provider for Bitcoin, Litecoin, Dogecoin and Dash.
  *
  * Keyless at 3 requests a second and 100 an hour, so it suits a second opinion more than a crawl.
  *
@@ -31,6 +31,7 @@ const NETWORKS: Readonly<Partial<Record<ChainKey, string>>> = {
   bitcoin: "btc/main",
   litecoin: "ltc/main",
   dogecoin: "doge/main",
+  dash: "dash/main",
 };
 
 const DECIMALS = 8;

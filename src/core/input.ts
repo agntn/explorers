@@ -15,6 +15,7 @@ const HEX_HASH_CHAINS: readonly ChainKey[] = [
   "bitcoingold",
   "litecoin",
   "dogecoin",
+  "dash",
   "pepecoin",
   "ecash",
   "zcash",
