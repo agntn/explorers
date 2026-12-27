@@ -243,7 +243,7 @@ export const builtins: readonly ProviderEntry[] = [
   },
   {
     key: "blockcypher",
-    chains: ["bitcoin", "litecoin", "dogecoin"],
+    chains: ["bitcoin", "litecoin", "dogecoin", "dash"],
     capabilities: ["balances", "txHistory", "txDetail", "utxos", "blockInfo"],
     defaultURL: "https://api.blockcypher.com/v1",
     load: () => import("./blockcypher.ts").then((m) => m.BlockCypher),

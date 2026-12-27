@@ -1,6 +1,6 @@
 {
-  "version": "0.6.1",
-  "generatedAt": "2026-11-14T15:30:26.715Z",
+  "version": "0.7.1",
+  "generatedAt": "2026-12-27T15:30:49.647Z",
   "providers": [
     {
       "key": "etherscan",
@@ -353,7 +353,8 @@
       "chains": [
         "bitcoin",
         "litecoin",
-        "dogecoin"
+        "dogecoin",
+        "dash"
       ],
       "capabilities": [
         "balances",
@@ -695,6 +696,16 @@
       "explorer": "https://livenet.xrpl.org",
       "providers": [
         "xrpscan"
+      ]
+    },
+    {
+      "key": "dash",
+      "name": "Dash",
+      "symbol": "DASH",
+      "type": "utxo",
+      "explorer": "https://insight.dash.org/insight",
+      "providers": [
+        "blockcypher"
       ]
     }
   ]

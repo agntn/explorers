@@ -7,7 +7,7 @@ export { isIdentifier };
 export type EntityKind = "address" | "tx" | "block";
 
 /** Chains whose transaction hashes are plain hex, as `HEX_HASH_CHAINS` lists them in the library. */
-const HEX_HASH_CHAINS = new Set(["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "litecoin", "dogecoin", "pepecoin", "ecash", "zcash", "tron", "cardano", "decred", "stellar", "xrpl"]);
+const HEX_HASH_CHAINS = ["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "litecoin", "dogecoin", "dash", "pepecoin", "ecash", "zcash", "tron", "cardano", "decred", "stellar", "xrpl"];
 
 /**
  * Mirrors `classifyInput` in `src/core/input.ts`, plus a block number for input that's all digits.
@@ -20,7 +20,7 @@ export function classify(input: string, chain: string): EntityKind {
   const value = input.trim();
   if (/^\d+$/u.test(value)) return "block";
   if (chain === "sui" && /^0x[0-9a-fA-F]{64}$/u.test(value)) return "address";
-  if (HEX_HASH_CHAINS.has(chain) && /^[0-9a-fA-F]{64}$/u.test(value)) return "tx";
+  if (HEX_HASH_CHAINS.includes(chain) && /^[0-9a-fA-F]{64}$/u.test(value)) return "tx";
   if (chain === "solana" && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/u.test(value)) return "tx";
   if (chain === "sui" && /^[1-9A-HJ-NP-Za-km-z]{43,44}$/u.test(value)) return "tx";
   if (/^0x[0-9a-fA-F]{64}$/u.test(value)) return "tx";

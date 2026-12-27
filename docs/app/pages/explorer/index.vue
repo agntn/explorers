@@ -6,7 +6,7 @@ definePageMeta({ layout: "default" });
 
 const title = "Explorer";
 const description =
-  "A block explorer for 31 chains. Search any address, ENS name, transaction hash or block number. Latest blocks and transactions on fourteen of them, live.";
+  "A block explorer for 32 chains. Search any address, ENS name, transaction hash or block number. Latest blocks and transactions on fourteen of them, live.";
 
 useSeo({
   title,
@@ -19,7 +19,7 @@ useNoMarkdownTwin();
 defineOgImage(
   "Docs",
   { headline: "Explorer", title, description },
-  { alt: "Explorer: the latest blocks and transactions on 31 chains, and a search box" },
+  { alt: "Explorer: a search box for 32 chains above the latest blocks and transactions" },
 );
 
 const route = useRoute();

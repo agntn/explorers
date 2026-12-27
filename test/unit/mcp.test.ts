@@ -693,6 +693,34 @@ describe("Explorers MCP server", () => {
     );
   });
 
+  it.each(["XbUutDsgJbf7Sjjq4omhusNtkT8ih1d7oQ", "7SQekjmcMtR25wEPPiL6m1Mb5586R5ut33"])(
+    "routes Dash address %s to BlockCypher without a chain hint",
+    async (address) => {
+      const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+        Response.json({
+          address,
+          total_received: 500_523_270,
+          total_sent: 0,
+          balance: 500_523_270,
+          unconfirmed_balance: 0,
+        }),
+      );
+      vi.stubGlobal("fetch", fetch);
+      const client = await connectTestClient();
+      const balance = parseToolResult(
+        await client.callTool({ name: "explorers_balance", arguments: { address } }),
+      );
+      expect(balance.isError).toBe(false);
+      expect(JSON.parse(balance.content[0]?.text ?? "null")).toMatchObject({
+        provider: "blockcypher",
+        data: { chain: "dash", symbol: "DASH", balanceFormatted: "5.0052327" },
+      });
+      expect(String(fetch.mock.calls[0]?.[0])).toBe(
+        `https://api.blockcypher.com/v1/dash/main/addrs/${address}/balance`,
+      );
+    },
+  );
+
   it("reads a Dogecoin balance through keyless BlockCypher from the address alone", async () => {
     vi.stubEnv("BLOCKCHAIR_API_KEY", "");
     const address = "DR7EKP5k7x29XWPwSPFtyJNVzuBRHhqcZh";
