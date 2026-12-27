@@ -40,7 +40,7 @@ Node.js 26 or newer.
 npx @agntn/explorers vitalik.eth
 ```
 
-```
+```jsonl
 {"provider":"blockscout","data":{"address":"0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045","chain":"ethereum","balance":"5773499921329373953","balanceFormatted":"5.773499921329373953","symbol":"ETH","fetchedAt":"2026-10-24T21:32:05.322Z","blockNumber":null,"blockHash":null}}
 ```
 
@@ -54,7 +54,7 @@ No key, no config, no subcommand. Give it something that looks like an address a
 explorers balance vitalik.eth 0x0000000000000000000000000000000000000000 | jq -c '.data[] | {address, balanceFormatted}'
 ```
 
-```
+```jsonl
 {"address":"0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045","balanceFormatted":"5.773499921329373953"}
 {"address":"0x0000000000000000000000000000000000000000","balanceFormatted":"14156.620025700706010689"}
 ```
@@ -82,7 +82,7 @@ Anything from the Bitcoin family comes with its OP_RETURN decoded, hex always, t
 explorers tx 8bae12b5f4c088d940733dcd1455efc6a3a69cf9340e17a981286d3778615684 -c btc | jq .data.opReturn
 ```
 
-```
+```json
 [
   {
     "hex": "636861726c6579206c6f766573206865696469",
@@ -99,7 +99,7 @@ And does an address still hide its public key? The one that paid 10,000 BTC for 
 explorers pubkey 1XPTgDRhN8RFnzniWCddobD9iKZatrvH4 | jq .data
 ```
 
-```
+```json
 {
   "address": "1XPTgDRhN8RFnzniWCddobD9iKZatrvH4",
   "pubkey": "0434417dd8d89deaf0f6481c2c160d6de0921624ef7b956f38eef9ed4a64e36877be84b77cdee5a8d92b7d93694f89c3011bf1cbdf4fd7d8ca13b58a7bb4ab0804",
@@ -243,8 +243,9 @@ pnpm install
 pnpm fmt         # vp lint --fix and vp fmt
 pnpm lint
 pnpm typecheck   # builds first, the OMP extension imports dist/
-pnpm test:run
-pnpm test:live    # public explorer roundtrips, not CI
+pnpm test        # run once and hand the shell back
+pnpm test:watch  # stick around for the next edit
+pnpm test:live   # public explorer roundtrips, not CI
 pnpm build       # obuild, one file per provider
 pnpm run docs    # the site on localhost:3000, pnpm 12 took the short name
 ```
