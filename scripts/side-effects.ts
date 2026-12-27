@@ -9,24 +9,34 @@
  */
 import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import config from "../build.config.ts";
 
 const dist = process.argv[2]
   ? resolve(process.argv[2])
   : fileURLToPath(new URL("../dist/", import.meta.url));
-const entries = [
-  "index.mjs",
-  "cli.mjs",
-  "mcp.mjs",
-  "ai.mjs",
-  "tools.mjs",
-  "tool-operations.mjs",
-  ...readdirSync(join(dist, "providers"))
-    .filter((file) => file.endsWith(".mjs"))
-    .map((file) => `providers/${file}`),
-];
+const entries = new Set(
+  config.entries
+    ?.flatMap((entry) => (typeof entry === "string" ? entry : entry.input))
+    .map((input) => input.replace(/^\.\/src\//u, "").replace(/\.ts$/u, ".mjs")),
+);
+const built = new Set(
+  readdirSync(dist, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".mjs") && !file.startsWith(`_chunks${sep}`))
+    .map((file) => file.replaceAll(sep, "/")),
+);
+for (const file of built) {
+  if (!entries.has(file)) {
+    throw new Error(`No side effects check for dist/${file}. Check the build inputs.`);
+  }
+}
+for (const file of entries) {
+  if (!built.has(file)) {
+    throw new Error(`Missing dist/${file}. Run pnpm build first.`);
+  }
+}
 const bareImport = /^import "[^./][^"]*";\n?/gmu;
 /** Region markers rolldown leaves around a module that tree shaking emptied. */
 const regionMarker = /^\/\/#(?:end)?region\b.*\n?/gmu;
