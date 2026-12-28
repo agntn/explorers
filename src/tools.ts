@@ -207,7 +207,7 @@ function defineTools() {
     defineTool({
       name: "explorers_tx_history",
       title: "List Transactions",
-      description: `List transactions for an address, ${HISTORY_LIMIT} by default. When pageFull is true, more transactions may follow. Increase page and keep the same limit to check.`,
+      description: `List transactions for an address, ${HISTORY_LIMIT} by default. Waves lists only transactions the address sent. When pageFull is true, more transactions may follow. Increase page and keep the same limit to check.`,
       snippet: "Use to list recent transactions for any address.",
       guidelines: [
         "Use explorers_tx_history with a blockchain address or ENS name and optionally a chain and limit.",

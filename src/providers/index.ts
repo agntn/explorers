@@ -269,4 +269,11 @@ export const builtins: readonly ProviderEntry[] = [
     defaultURL: "https://moneroexplorer.org/api",
     load: () => import("./moneroexplorer.ts").then((m) => m.MoneroExplorer),
   },
+  {
+    key: "waves",
+    chains: ["waves"],
+    capabilities: ["txHistory", "txDetail"],
+    defaultURL: "https://api.wavesplatform.com/v0",
+    load: () => import("./waves.ts").then((m) => m.Waves),
+  },
 ] satisfies readonly BuiltinProviderEntry[];

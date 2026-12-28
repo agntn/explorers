@@ -43,7 +43,7 @@ function isChainTransactionHash(input: string, chain?: ChainKey): boolean {
  */
 export function classifyInput(input: string, chain?: ChainKey): InputType {
   const trimmed = input.trim();
-  if (chain === "near") return nearInput(trimmed);
+  if (chain === "near" || chain === "waves") return base58Input(trimmed, chain);
   if (chain === "sui" && /^0x[0-9a-fA-F]{64}$/.test(trimmed)) return "address";
   if (isChainTransactionHash(trimmed, chain)) return "txhash";
   if (/^0x[0-9a-fA-F]{64}$/.test(trimmed)) return "txhash";
@@ -52,11 +52,11 @@ export function classifyInput(input: string, chain?: ChainKey): InputType {
   return "address";
 }
 
-function nearInput(input: string): InputType {
-  const near = getChain("near");
-  if (accepts(near, input)) return "address";
+function base58Input(input: string, key: "near" | "waves"): InputType {
+  const chain = getChain(key);
+  if (accepts(chain, input)) return "address";
   try {
-    near.assertTxid(input);
+    chain.assertTxid(input);
     return "txhash";
   } catch {
     return "address";

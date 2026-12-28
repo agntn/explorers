@@ -44,6 +44,7 @@ const ENV_MAP: Record<string, string[]> = {
   blockcypher: [],
   nearblocks: ["NEARBLOCKS_API_KEY"],
   moneroexplorer: [],
+  waves: [],
 };
 
 const OPTIONAL_CREDENTIAL_PROVIDERS: readonly string[] = [
@@ -76,6 +77,7 @@ export const PROVIDER_DEFAULT_CHAIN: Partial<Record<string, ChainKey>> = {
   blockcypher: "bitcoin",
   nearblocks: "near",
   moneroexplorer: "monero",
+  waves: "waves",
 };
 
 function hasConfiguredCredentials(envKeys: readonly string[]): boolean {

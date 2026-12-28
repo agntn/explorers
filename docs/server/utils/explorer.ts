@@ -89,6 +89,7 @@ const PAGED_HISTORY = new Set([
   "xrpscan",
   "blockcypher",
   "nearblocks",
+  "waves",
 ]);
 
 /** Same for `getTokenTransfers`. */
