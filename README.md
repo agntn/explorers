@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/explorers)](https://npmx.dev/package/@agntn/explorers)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/explorers)
 
-🔭 Twenty-five block explorers, 34 chains, one shape. You ask for a balance, you get a balance. Same object on Ethereum, Bitcoin, Solana, Cardano or Stellar, from your terminal, your TypeScript or your agent, and nobody has to know what Insight is.
+🔭 Twenty-six block explorers, 35 chains, one shape. You ask for a balance, you get a balance. Same object on Ethereum, Bitcoin, Solana, Cardano or Stellar, from your terminal, your TypeScript or your agent, and nobody has to know what Insight is.
 
 ## Why?
 
@@ -17,8 +17,8 @@ Docs and a live explorer: [explorers.agntn.dev](https://explorers.agntn.dev).
 
 ## ✨ Features
 
-- 🧩 **Twenty-five backends, one contract.** Etherscan, Blockscout, Blockchair, Mempool, Blockstream, Solscan, Helius, TONAPI, TRONSCAN, Aptos, Blockberry, Koios, Turbo, ar.io, arweave.net, dcrdata, Horizon, WhatsOnChain, Blockbook, Haskoin, eCash Explorer, XRPSCAN, BlockCypher, [NearBlocks](https://nearblocks.io/) and [Monero Explorer](https://moneroexplorer.org/).
-- ⛓️ **34 chains.** Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Gnosis, Linea, Berachain, zkSync, Scroll, Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Dogecoin, Dash, Pepecoin, eCash, Zcash, Solana, TON, TRON, Aptos, Sui, Cardano, Arweave, Decred, Stellar, the XRP Ledger, NEAR and Monero.
+- 🧩 **Twenty-six backends, one contract.** Etherscan, Blockscout, Blockchair, Mempool, Blockstream, Solscan, Helius, TONAPI, TRONSCAN, Aptos, Blockberry, Koios, Turbo, ar.io, arweave.net, dcrdata, Horizon, WhatsOnChain, Blockbook, Haskoin, eCash Explorer, XRPSCAN, BlockCypher, [NearBlocks](https://nearblocks.io/), [Monero Explorer](https://moneroexplorer.org/) and [Waves Data Service](https://api.wavesplatform.com/v0/docs/).
+- ⛓️ **35 chains.** Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Gnosis, Linea, Berachain, zkSync, Scroll, Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Dogecoin, Dash, Pepecoin, eCash, Zcash, Solana, TON, TRON, Aptos, Sui, Cardano, Arweave, Decred, Stellar, the XRP Ledger, NEAR, Monero and Waves.
 - 🔢 **Amounts stay exact.** Strings in the smallest unit. Your 0.1 ETH is `100000000000000000` and it stays that way.
 - 🖥️ **CLI, library, MCP, Pi, OMP and AI SDK.** Whatever you're holding, same commands, same objects.
 - 🏷️ **ENS just works.** `vitalik.eth` wherever an Ethereum address would go, no extra dependency.
@@ -179,6 +179,7 @@ That's most of it, really. `create()` loads one provider and nothing else. `with
 | **blockcypher**    | None                            | bitcoin, litecoin, dogecoin, dash                                                     | balances, tx detail/history, utxos, block                                             |
 | **nearblocks**     | Optional `NEARBLOCKS_API_KEY`   | near                                                                                  | balances, tx detail/history, transfers, tokens, block                                 |
 | **moneroexplorer** | None                            | monero                                                                                | tx detail, block                                                                      |
+| **waves**          | None                            | waves                                                                                 | tx detail, sender history only                                                        |
 
 Aptos is in the table so you don't ask why it's not in the table. Aptos Explorer has no documented account or history API. So it's registered, does nothing and throws `UnsupportedOperationError` if you insist.
 

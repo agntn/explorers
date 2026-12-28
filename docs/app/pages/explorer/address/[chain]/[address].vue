@@ -214,7 +214,7 @@ function read() {
   if (Number.isInteger(wantedPage) && wantedPage > 1 && wantedPage <= 100) {
     page.value = wantedPage;
   }
-  void balance.load(base.value);
+  if (providersFor(chain.value, "balances").length) void balance.load(base.value);
   void loadTab();
 }
 
@@ -245,6 +245,9 @@ watch([chain, address], read);
         label="Reading the balance"
       />
       <ExplorerAddressOverview v-if="balance.answer.value" :answer="balance.answer.value" />
+      <p v-if="chain === 'waves'" class="explorers-note">
+        Waves Data Service lists transactions sent by this address. It doesn't report the balance or incoming payments.
+      </p>
 
       <p v-if="chain === 'arweave'" class="explorers-note">
         <UIcon name="i-lucide-info" class="size-3.5" aria-hidden="true" />

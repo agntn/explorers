@@ -6,7 +6,7 @@ export default defineAppConfig({
   seo: {
     title: "@agntn/explorers",
     description:
-      "Twenty-five block explorer APIs behind one TypeScript contract. Balances, transactions, unspent outputs, tokens, contracts, gas and blocks on 34 chains. Library, CLI, MCP server, Pi and OMP.",
+      "Twenty-six block explorer APIs behind one TypeScript contract. Balances, transactions, unspent outputs, tokens, contracts, gas and blocks on 35 chains. Library, CLI, MCP server, Pi and OMP.",
     schema: {
       type: "SoftwareApplication",
       applicationCategory: "DeveloperApplication",

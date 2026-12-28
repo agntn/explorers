@@ -1,4 +1,4 @@
-import { Near } from "@agntn/chains";
+import { Near, Waves } from "@agntn/chains";
 import { BLOCK_MAX, isIdentifier } from "#shared/identifier";
 import { hostPath } from "./format";
 import { chainInfo, isEvm } from "./providers";
@@ -19,11 +19,12 @@ const HEX_HASH_CHAINS = ["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "
  */
 export function classify(input: string, chain: string): EntityKind {
   const value = input.trim();
-  if (chain === "near") {
-    if (/^(?:0|[1-9]\d*)$/u.test(value) && Number(value) <= BLOCK_MAX) return "block";
-    if (!/[A-Z]/u.test(value)) return "address";
+  if (chain === "near" || chain === "waves") {
+    if (chain === "near" && /^(?:0|[1-9]\d*)$/u.test(value) && Number(value) <= BLOCK_MAX) return "block";
+    if (chain === "near" && !/[A-Z]/u.test(value)) return "address";
     try {
-      new Near().assertTxid(value);
+      const network = chain === "near" ? new Near() : new Waves();
+      network.assertTxid(value);
       return "tx";
     } catch {
       return "address";

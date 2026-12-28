@@ -4,7 +4,7 @@ export function hasNextPage(list: Readonly<{ provider: string; page: number; cou
   if (list.count < list.limit) return false;
   const next = (list.page + 1) * list.limit;
   if (list.provider === "nearblocks") return next <= 250;
-  if (list.provider === "helius" || list.provider === "solscan") return next <= 1000;
+  if (list.provider === "helius" || list.provider === "solscan" || list.provider === "waves") return next <= 1000;
   return true;
 }
 
@@ -250,6 +250,12 @@ const PRESENTATION: Record<string, ProviderPresentation> = {
     envVars: [],
     blurb: "Bitcoin, Litecoin, Dogecoin and Dash from BlockCypher, keyless. A hundred requests an hour, which is plenty to keep a Litecoin read alive when litecoinspace.org stalls.",
   },
+  waves: {
+    label: "Waves Data Service",
+    icon: "i-lucide-waves",
+    envVars: [],
+    blurb: "Transactions by ID and sender, no key needed. The index knows what went out, not what's left.",
+  },
   moneroexplorer: {
     label: "Monero Explorer",
     icon: "i-lucide-blocks",
@@ -334,6 +340,7 @@ const CHAIN_ICONS: Record<string, string> = {
   xrpl: "i-token-xrp",
   near: "i-token-near",
   monero: "i-token-xmr",
+  waves: "i-token-waves",
 };
 
 export interface ChainInfo extends ChainSnapshot {
@@ -368,6 +375,7 @@ const NATIVE_DECIMALS: Record<string, number> = {
   xrpl: 6,
   near: 24,
   monero: 12,
+  waves: 8,
 };
 
 export function nativeDecimals(chain: string): number {

@@ -1,6 +1,6 @@
 {
   "version": "0.7.1",
-  "generatedAt": "2026-12-28T14:10:34.588Z",
+  "generatedAt": "2026-12-28T14:39:15.524Z",
   "providers": [
     {
       "key": "etherscan",
@@ -396,6 +396,18 @@
       ],
       "defaultURL": "https://moneroexplorer.org/api",
       "defaultChain": "monero"
+    },
+    {
+      "key": "waves",
+      "chains": [
+        "waves"
+      ],
+      "capabilities": [
+        "txHistory",
+        "txDetail"
+      ],
+      "defaultURL": "https://api.wavesplatform.com/v0",
+      "defaultChain": "waves"
     }
   ],
   "chains": [
@@ -757,6 +769,16 @@
       "explorer": "https://xmrchain.net",
       "providers": [
         "moneroexplorer"
+      ]
+    },
+    {
+      "key": "waves",
+      "name": "Waves",
+      "symbol": "WAVES",
+      "type": "waves",
+      "explorer": "https://wavesexplorer.com",
+      "providers": [
+        "waves"
       ]
     }
   ]
