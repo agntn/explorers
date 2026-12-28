@@ -300,6 +300,7 @@ button:not(:disabled),
 .explorers-code {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+  overflow-wrap: anywhere;
   padding: 0 5px;
   border: 0;
   border-radius: 0;
