@@ -242,7 +242,7 @@ export class Helius extends Provider {
     if (c !== "solana") throw new UnsupportedChainError(c, this.name);
     assertSafePathSegment(address, "address");
 
-    const { limit, offset } = historyPage(options, HISTORY_ROWS, this.name);
+    const { limit, offset } = historyPage(options, { maxRows: HISTORY_ROWS, provider: this.name });
     const { filters, cursor } = historyQuery(options);
     const rows = offset + limit;
     const path = `/v0/addresses/${encodeURIComponent(address)}/transactions`;

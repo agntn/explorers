@@ -396,17 +396,14 @@ export function clampMaxResults(limit?: number, max = 100): number {
  * Turn `limit` and the 1-based `page` into the rows a history read keeps and the rows it skips.
  *
  * @param {Readonly<TxHistoryOptions> | undefined} options - The caller's `limit` and `page`.
- * @param {number} maxRows - The most rows a read may walk to reach its page.
- * @param {string} provider - The provider key the error names.
- * @param {number} maxLimit - The most rows the provider's API returns in one page.
+ * @param bounds - Provider name, total row budget and optional per-page cap.
  * @returns {{ limit: number; offset: number }} The clamped limit and the rows before the page.
  */
 export function historyPage(
   options: Readonly<TxHistoryOptions> | undefined,
-  maxRows: number,
-  provider: string,
-  maxLimit = 100,
+  bounds: Readonly<{ maxRows: number; provider: string; maxLimit?: number }>,
 ): { limit: number; offset: number } {
+  const { maxRows, provider, maxLimit = 100 } = bounds;
   const limit = clampMaxResults(options?.limit, maxLimit);
   const page = options?.page ?? 1;
   if (!Number.isSafeInteger(page) || page < 1 || page * limit > maxRows) {

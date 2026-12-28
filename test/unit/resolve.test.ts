@@ -140,9 +140,10 @@ describe("withProvider", () => {
     useNoProviderCredentials();
     vi.stubEnv("HELIUS_API_KEY", "configured");
 
-    await expect(
-      withProvider(undefined, undefined, async ({ chain, name }) => ({ chain, name })),
-    ).resolves.toEqual({ chain: "ethereum", name: "blockscout" });
+    await expect(withProvider({}, async ({ chain, name }) => ({ chain, name }))).resolves.toEqual({
+      chain: "ethereum",
+      name: "blockscout",
+    });
   });
 
   it("starts on the chain an unambiguous address belongs to", async () => {
@@ -150,38 +151,26 @@ describe("withProvider", () => {
 
     await expect(
       withProvider(
-        undefined,
-        undefined,
+        { capability: "balances", input: "1AndrewYangForPresident2o2ozm6Pzd" },
         async ({ chain, name }) => ({ chain, name }),
-        "balances",
-        "1AndrewYangForPresident2o2ozm6Pzd",
       ),
     ).resolves.toEqual({ chain: "bitcoin", name: "mempool" });
     await expect(
       withProvider(
-        undefined,
-        undefined,
+        { capability: "balances", input: "bitcoincash:qz3yjg59ypg6jqpwhaxgvjj44jm4hdx0w5wsxw2qez" },
         async ({ chain, name }) => ({ chain, name }),
-        "balances",
-        "bitcoincash:qz3yjg59ypg6jqpwhaxgvjj44jm4hdx0w5wsxw2qez",
       ),
     ).resolves.toEqual({ chain: "bitcoincash", name: "haskoin" });
     await expect(
       withProvider(
-        undefined,
-        undefined,
+        { capability: "balances", input: "t1YQV51DKzKP63xJcynXuRfryMjfmgTJ7Jc" },
         async ({ chain, name }) => ({ chain, name }),
-        "balances",
-        "t1YQV51DKzKP63xJcynXuRfryMjfmgTJ7Jc",
       ),
     ).resolves.toEqual({ chain: "zcash", name: "blockchair" });
     await expect(
       withProvider(
-        undefined,
-        undefined,
+        { capability: "balances", input: "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L" },
         async ({ chain, name }) => ({ chain, name }),
-        "balances",
-        "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L",
       ),
     ).resolves.toEqual({ chain: "dogecoin", name: "blockcypher" });
   });
@@ -194,14 +183,18 @@ describe("withProvider", () => {
     });
     const address = "1AndrewYangForPresident2o2ozm6Pzd";
 
-    await expect(withProvider(undefined, "bitcoinsv", run, "balances", address)).resolves.toEqual({
+    await expect(
+      withProvider({ chain: "bitcoinsv", capability: "balances", input: address }, run),
+    ).resolves.toEqual({
       chain: "bitcoinsv",
       name: "whatsonchain",
     });
     await expect(
-      withProvider("whatsonchain", undefined, run, "balances", address),
+      withProvider({ preferred: "whatsonchain", capability: "balances", input: address }, run),
     ).resolves.toEqual({ chain: "bitcoinsv", name: "whatsonchain" });
-    await expect(withProvider("mempool", undefined, run, "balances", address)).resolves.toEqual({
+    await expect(
+      withProvider({ preferred: "mempool", capability: "balances", input: address }, run),
+    ).resolves.toEqual({
       chain: "bitcoin",
       name: "mempool",
     });
@@ -215,7 +208,7 @@ describe("withProvider", () => {
     });
 
     await expect(
-      withProvider(undefined, undefined, run, "utxos", "GNiT8AiCaMYPYW9uSgmq2qUsVjNgh1kdty"),
+      withProvider({ capability: "utxos", input: "GNiT8AiCaMYPYW9uSgmq2qUsVjNgh1kdty" }, run),
     ).resolves.toEqual({ chain: "bitcoingold", name: "blockbook" });
   });
 
@@ -224,10 +217,13 @@ describe("withProvider", () => {
     const run = async ({ chain }: Readonly<{ chain: string }>) => chain;
 
     await expect(
-      withProvider(undefined, undefined, run, "balances", "0x" + "1".repeat(40)),
+      withProvider({ capability: "balances", input: "0x" + "1".repeat(40) }, run),
     ).resolves.toBe("ethereum");
     await expect(
-      withProvider(undefined, "litecoin", run, "balances", "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy"),
+      withProvider(
+        { chain: "litecoin", capability: "balances", input: "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy" },
+        run,
+      ),
     ).resolves.toBe("litecoin");
   });
 
@@ -236,7 +232,10 @@ describe("withProvider", () => {
     vi.stubEnv("HELIUS_API_KEY", "configured");
 
     await expect(
-      withProvider("helius", undefined, async ({ chain, name }) => ({ chain, name }), "balances"),
+      withProvider({ preferred: "helius", capability: "balances" }, async ({ chain, name }) => ({
+        chain,
+        name,
+      })),
     ).resolves.toEqual({ chain: "solana", name: "helius" });
   });
 
@@ -245,7 +244,9 @@ describe("withProvider", () => {
     vi.stubEnv("HELIUS_API_KEY", "configured");
     const run = vi.fn();
 
-    await expect(withProvider(undefined, "solana", run, "balances")).rejects.toMatchObject({
+    await expect(
+      withProvider({ chain: "solana", capability: "balances" }, run),
+    ).rejects.toMatchObject({
       name: AuthError.name,
       provider: "solscan",
     });
@@ -256,7 +257,7 @@ describe("withProvider", () => {
     useOnlyEtherscanCredentials();
     const tried: string[] = [];
 
-    const selected = await withProvider(undefined, undefined, async ({ chain, name }) => {
+    const selected = await withProvider({}, async ({ chain, name }) => {
       tried.push(name);
       if (name === "etherscan") throw new RateLimitError(name);
       return { chain, name };
@@ -270,7 +271,7 @@ describe("withProvider", () => {
     useOnlyEtherscanCredentials();
     const tried: string[] = [];
 
-    const selected = await withProvider(undefined, "ethereum", async ({ chain, name }) => {
+    const selected = await withProvider({ chain: "ethereum" }, async ({ chain, name }) => {
       tried.push(name);
       if (name === "etherscan") throw new PlanRestrictedError(name);
       return { chain, name };
@@ -281,14 +282,17 @@ describe("withProvider", () => {
   });
 
   it.each([
-    ["no response", new TransportError("connect ETIMEDOUT", undefined, "ETIMEDOUT", "mempool")],
-    ["a 5xx", new HTTPError(503, "https://mempool.space/api/address/x", undefined, "mempool")],
+    [
+      "no response",
+      new TransportError("connect ETIMEDOUT", { code: "ETIMEDOUT", provider: "mempool" }),
+    ],
+    ["a 5xx", new HTTPError(503, "https://mempool.space/api/address/x", { provider: "mempool" })],
     ["a Cloudflare challenge", new BlockedError("mempool", "HTTP 403 is a Cloudflare challenge")],
   ])("falls back when the primary gives %s", async (_label, primaryError) => {
     useNoProviderCredentials();
     const tried: string[] = [];
 
-    const name = await withProvider(undefined, "bitcoin", async ({ name }) => {
+    const name = await withProvider({ chain: "bitcoin" }, async ({ name }) => {
       tried.push(name);
       if (name === "mempool") throw primaryError;
       return name;
@@ -303,9 +307,9 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider(undefined, "bitcoin", async ({ name }) => {
+      withProvider({ chain: "bitcoin" }, async ({ name }) => {
         tried.push(name);
-        throw new HTTPError(400, "https://mempool.space/api/address/x", undefined, name);
+        throw new HTTPError(400, "https://mempool.space/api/address/x", { provider: name });
       }),
     ).rejects.toBeInstanceOf(HTTPError);
     expect(tried).toEqual(["mempool"]);
@@ -315,9 +319,9 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider("mempool", "bitcoin", async ({ name }) => {
+      withProvider({ preferred: "mempool", chain: "bitcoin" }, async ({ name }) => {
         tried.push(name);
-        throw new TransportError("connect ETIMEDOUT", undefined, "ETIMEDOUT", name);
+        throw new TransportError("connect ETIMEDOUT", { code: "ETIMEDOUT", provider: name });
       }),
     ).rejects.toBeInstanceOf(TransportError);
     expect(tried).toEqual(["mempool"]);
@@ -328,9 +332,12 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider(undefined, "bitcoin", async ({ name }) => {
+      withProvider({ chain: "bitcoin" }, async ({ name }) => {
         tried.push(name);
-        throw new TransportError("This operation was aborted", undefined, "AbortError", name);
+        throw new TransportError("This operation was aborted", {
+          code: "AbortError",
+          provider: name,
+        });
       }),
     ).rejects.toBeInstanceOf(TransportError);
     expect(tried).toEqual(["mempool"]);
@@ -354,12 +361,8 @@ describe("withProvider", () => {
     const controller = new AbortController();
 
     const read = withProvider(
-      undefined,
-      "bitcoin",
+      { chain: "bitcoin", capability: "balances", signal: controller.signal },
       ({ provider }) => provider.getBalance("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"),
-      "balances",
-      undefined,
-      controller.signal,
     ).catch((error: unknown) => error);
     await vi.waitFor(() => expect(signals).toHaveLength(1));
     controller.abort();
@@ -375,16 +378,12 @@ describe("withProvider", () => {
 
     await expect(
       withProvider(
-        undefined,
-        "bitcoin",
+        { chain: "bitcoin", capability: "balances", signal: controller.signal },
         async ({ name }) => {
           tried.push(name);
           controller.abort();
           throw new RateLimitError(name);
         },
-        "balances",
-        undefined,
-        controller.signal,
       ),
     ).rejects.toBeInstanceOf(RateLimitError);
     expect(tried).toEqual(["mempool"]);
@@ -392,10 +391,13 @@ describe("withProvider", () => {
 
   it("keeps the primary failure as the cause when the fallback fails too", async () => {
     useNoProviderCredentials();
-    const primaryError = new TransportError("connect ETIMEDOUT", undefined, "ETIMEDOUT", "mempool");
-    const fallbackError = new HTTPError(502, "https://blockstream.info/api/x", undefined, "x");
+    const primaryError = new TransportError("connect ETIMEDOUT", {
+      code: "ETIMEDOUT",
+      provider: "mempool",
+    });
+    const fallbackError = new HTTPError(502, "https://blockstream.info/api/x", { provider: "x" });
 
-    const rejection = withProvider(undefined, "bitcoin", async ({ name }) => {
+    const rejection = withProvider({ chain: "bitcoin" }, async ({ name }) => {
       throw name === "mempool" ? primaryError : fallbackError;
     });
 
@@ -407,10 +409,10 @@ describe("withProvider", () => {
     useNoProviderCredentials();
     const tried: string[] = [];
 
-    const name = await withProvider(undefined, "litecoin", async ({ name }) => {
+    const name = await withProvider({ chain: "litecoin" }, async ({ name }) => {
       tried.push(name);
       if (name === "mempool")
-        throw new HTTPError(522, "https://litecoinspace.org/api/address/x", undefined, name);
+        throw new HTTPError(522, "https://litecoinspace.org/api/address/x", { provider: name });
       return name;
     });
 
@@ -422,7 +424,7 @@ describe("withProvider", () => {
     useNoProviderCredentials();
     const tried: string[] = [];
 
-    const name = await withProvider(undefined, "dogecoin", async ({ name }) => {
+    const name = await withProvider({ chain: "dogecoin" }, async ({ name }) => {
       tried.push(name);
       if (name === "blockcypher") throw new RateLimitError(name);
       return name;
@@ -436,7 +438,7 @@ describe("withProvider", () => {
     useNoProviderCredentials();
     const tried: string[] = [];
 
-    await withProvider(undefined, "bitcoin", async ({ name }) => {
+    await withProvider({ chain: "bitcoin" }, async ({ name }) => {
       tried.push(name);
       if (name === "mempool") throw new RateLimitError(name);
       return name;
@@ -450,7 +452,7 @@ describe("withProvider", () => {
     vi.stubEnv("BLOCKCHAIR_API_KEY", "configured");
     const tried: string[] = [];
 
-    const name = await withProvider(undefined, "bitcoincash", async ({ name }) => {
+    const name = await withProvider({ chain: "bitcoincash" }, async ({ name }) => {
       tried.push(name);
       if (name === "blockchair") throw new RateLimitError(name);
       return name;
@@ -468,8 +470,8 @@ describe("withProvider", () => {
       return name;
     };
 
-    await withProvider(undefined, "ecash", record, "txHistory");
-    await withProvider(undefined, "ecash", record, "balances");
+    await withProvider({ chain: "ecash", capability: "txHistory" }, record);
+    await withProvider({ chain: "ecash", capability: "balances" }, record);
 
     expect(tried).toEqual(["ecash", "blockchair"]);
   });
@@ -480,14 +482,12 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     const name = await withProvider(
-      undefined,
-      "ecash",
+      { chain: "ecash", capability: "txHistory" },
       async ({ name }) => {
         tried.push(name);
         if (name === "blockchair") throw new RateLimitError(name);
         return name;
       },
-      "txHistory",
     );
 
     expect(tried).toEqual(["blockchair", "ecash"]);
@@ -498,7 +498,7 @@ describe("withProvider", () => {
     useNoProviderCredentials();
     const tried: string[] = [];
 
-    const name = await withProvider(undefined, "ethereum", async ({ name }) => {
+    const name = await withProvider({ chain: "ethereum" }, async ({ name }) => {
       tried.push(name);
       if (name === "blockscout") throw new RateLimitError(name);
       return name;
@@ -512,7 +512,7 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider("blockscout", "ethereum", async ({ name }) => {
+      withProvider({ preferred: "blockscout", chain: "ethereum" }, async ({ name }) => {
         tried.push(name);
         throw new RateLimitError(name);
       }),
@@ -524,7 +524,7 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider("blockscout", "ethereum", async ({ name }) => {
+      withProvider({ preferred: "blockscout", chain: "ethereum" }, async ({ name }) => {
         tried.push(name);
         throw new PlanRestrictedError(name);
       }),
@@ -540,7 +540,7 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider(undefined, "solana", async ({ name }) => {
+      withProvider({ chain: "solana" }, async ({ name }) => {
         tried.push(name);
         if (name === "solscan") throw primaryError;
         throw new UnsupportedOperationError("getBalance", name);
@@ -554,7 +554,7 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider(undefined, "ethereum", async ({ name }) => {
+      withProvider({ chain: "ethereum" }, async ({ name }) => {
         tried.push(name);
         throw new NotFoundError("balance", name);
       }),
@@ -567,7 +567,7 @@ describe("withProvider", () => {
     const tried: string[] = [];
 
     await expect(
-      withProvider(undefined, "ethereum", async ({ name }) => {
+      withProvider({ chain: "ethereum" }, async ({ name }) => {
         tried.push(name);
         throw new RateLimitError(name);
       }),
@@ -583,17 +583,12 @@ describe("plan limits", () => {
     tried: string[],
     failing: readonly string[],
   ) {
-    return withProvider(
-      undefined,
-      chain,
-      async ({ name }) => {
-        tried.push(name);
-        if (name === "etherscan") throw new PlanRestrictedError(name);
-        if (failing.includes(name)) throw new HTTPError(503, "https://x", undefined, name);
-        return name;
-      },
-      "balances",
-    );
+    return withProvider({ chain, capability: "balances" }, async ({ name }) => {
+      tried.push(name);
+      if (name === "etherscan") throw new PlanRestrictedError(name);
+      if (failing.includes(name)) throw new HTTPError(503, "https://x", { provider: name });
+      return name;
+    });
   }
 
   it("asks the refused provider last on the next automatic read", async () => {
@@ -612,15 +607,10 @@ describe("plan limits", () => {
     const tried: string[] = [];
 
     await readBalance("ethereum", tried, []);
-    await withProvider(
-      undefined,
-      "base",
-      async ({ name }) => {
-        tried.push(name);
-        return name;
-      },
-      "tokenBalances",
-    );
+    await withProvider({ chain: "base", capability: "tokenBalances" }, async ({ name }) => {
+      tried.push(name);
+      return name;
+    });
 
     expect(tried).toEqual(["etherscan", "blockscout", "etherscan"]);
   });
@@ -648,7 +638,7 @@ describe("plan limits", () => {
     await readBalance("base", [], []);
     const tried: string[] = [];
 
-    await withProvider("etherscan", "base", async ({ name }) => {
+    await withProvider({ preferred: "etherscan", chain: "base" }, async ({ name }) => {
       tried.push(name);
       return name;
     });
@@ -660,12 +650,10 @@ describe("plan limits", () => {
     useOnlyEtherscanCredentials();
     await expect(
       withProvider(
-        "etherscan",
-        "base",
+        { preferred: "etherscan", chain: "base", capability: "balances" },
         async ({ name }) => {
           throw new PlanRestrictedError(name);
         },
-        "balances",
       ),
     ).rejects.toBeInstanceOf(PlanRestrictedError);
     const tried: string[] = [];
@@ -679,7 +667,7 @@ describe("plan limits", () => {
     useOnlyEtherscanCredentials();
     const tried: string[] = [];
     const readAny = () =>
-      withProvider(undefined, "base", async ({ name }) => {
+      withProvider({ chain: "base" }, async ({ name }) => {
         tried.push(name);
         if (name === "etherscan") throw new PlanRestrictedError(name);
         return name;
@@ -693,18 +681,13 @@ describe("plan limits", () => {
 
   it("keeps the refusal with the key that earned it", async () => {
     useOnlyEtherscanCredentials();
-    await withProvider(
-      undefined,
-      "base",
-      async ({ name }) => {
-        if (name === "etherscan") {
-          vi.stubEnv("ETHERSCAN_API_KEY", "upgraded");
-          throw new PlanRestrictedError(name);
-        }
-        return name;
-      },
-      "balances",
-    );
+    await withProvider({ chain: "base", capability: "balances" }, async ({ name }) => {
+      if (name === "etherscan") {
+        vi.stubEnv("ETHERSCAN_API_KEY", "upgraded");
+        throw new PlanRestrictedError(name);
+      }
+      return name;
+    });
     const tried: string[] = [];
 
     await readBalance("base", tried, []);
@@ -744,12 +727,10 @@ describe("refusal hints", () => {
 
     await expect(
       withProvider(
-        "mempool",
-        "stellar",
+        { preferred: "mempool", chain: "stellar", capability: "gasData" },
         async ({ chain, name }) => {
           throw new UnsupportedChainError(chain, name);
         },
-        "gasData",
       ),
     ).rejects.toThrow('Chain "stellar" not supported by mempool; try horizon');
   });
@@ -758,12 +739,12 @@ describe("refusal hints", () => {
     useNoProviderCredentials();
 
     await expect(
-      withProvider("mempool", "solana", async ({ chain, name }) => {
+      withProvider({ preferred: "mempool", chain: "solana" }, async ({ chain, name }) => {
         throw new UnsupportedChainError(chain, name);
       }),
     ).rejects.toThrow(/^Chain "solana" not supported by mempool; solscan, helius serve solana$/);
     await expect(
-      withProvider("mempool", "stellar", async ({ chain, name }) => {
+      withProvider({ preferred: "mempool", chain: "stellar" }, async ({ chain, name }) => {
         throw new UnsupportedChainError(chain, name);
       }),
     ).rejects.toThrow(/^Chain "stellar" not supported by mempool; horizon serves stellar$/);
@@ -774,7 +755,7 @@ describe("refusal hints", () => {
     vi.stubEnv("HELIUS_API_KEY", "configured");
 
     await expect(
-      withProvider("helius", "solana", async ({ name }) => {
+      withProvider({ preferred: "helius", chain: "solana" }, async ({ name }) => {
         throw new UnsupportedOperationError("getBalance", name);
       }),
     ).rejects.toThrow('Operation "getBalance" not supported by helius; try solscan');
@@ -785,12 +766,10 @@ describe("refusal hints", () => {
 
     await expect(
       withProvider(
-        "blockstream",
-        "pepecoin",
+        { preferred: "blockstream", chain: "pepecoin", capability: "blockInfo" },
         async ({ chain, name }) => {
           throw new UnsupportedChainError(chain, name);
         },
-        "blockInfo",
       ),
     ).rejects.toThrow(
       /^Chain "pepecoin" not supported by blockstream; no provider serves this read on pepecoin$/,
@@ -802,14 +781,9 @@ describe("refusal hints", () => {
     vi.stubEnv("HELIUS_API_KEY", "configured");
 
     await expect(
-      withProvider(
-        undefined,
-        "solana",
-        async ({ name }) => {
-          throw new UnsupportedOperationError("getGasData", name);
-        },
-        "gasData",
-      ),
+      withProvider({ chain: "solana", capability: "gasData" }, async ({ name }) => {
+        throw new UnsupportedOperationError("getGasData", name);
+      }),
     ).rejects.toThrow(
       'Operation "getGasData" not supported by helius; no provider serves this read on solana',
     );
@@ -819,17 +793,17 @@ describe("refusal hints", () => {
     useNoProviderCredentials();
 
     await expect(
-      withProvider("mempool", "bitcoin", async ({ name }) => {
+      withProvider({ preferred: "mempool", chain: "bitcoin" }, async ({ name }) => {
         throw new UnsupportedOperationError("getMempool", name);
       }),
     ).rejects.toThrow(/^Operation "getMempool" not supported by mempool$/);
     await expect(
-      withProvider("mempool", "bitcoin", async () => {
+      withProvider({ preferred: "mempool", chain: "bitcoin" }, async () => {
         throw new UnsupportedChainError("bitcoin", "blockstream");
       }),
     ).rejects.toThrow(/^Chain "bitcoin" not supported by blockstream$/);
     await expect(
-      withProvider("mempool", "bitcoin", async ({ name }) => {
+      withProvider({ preferred: "mempool", chain: "bitcoin" }, async ({ name }) => {
         throw new UnsupportedChainError("stellar", name);
       }),
     ).rejects.toThrow(/^Chain "stellar" not supported by mempool$/);

@@ -324,11 +324,7 @@ describe("Esplora pubkey", () => {
     const fetchStats = vi.fn(stats(0, 0));
 
     await expect(
-      getEsploraPubkey(
-        "../admin",
-        fetchStats,
-        vi.fn(async () => []),
-      ),
+      getEsploraPubkey("../admin", { fetchStats, fetchPage: vi.fn(async () => []) }),
     ).rejects.toThrow(/separator|traversal/);
     expect(fetchStats).not.toHaveBeenCalled();
   });
@@ -341,7 +337,7 @@ describe("Esplora pubkey", () => {
     ];
     const fetchPage = vi.fn(async (path: string) => (path.includes("/chain/") ? second : first));
 
-    const reveal = await getEsploraPubkey(P2PKH, stats(6, 127), fetchPage);
+    const reveal = await getEsploraPubkey(P2PKH, { fetchStats: stats(6, 127), fetchPage });
 
     expect(reveal).toEqual({
       address: P2PKH,
@@ -362,11 +358,10 @@ describe("Esplora pubkey", () => {
     ],
   ])("reads the %s key from the witness", async (_type, input, pubkey) => {
     const address = input.prevout.scriptpubkey_address;
-    const reveal = await getEsploraPubkey(
-      address,
-      stats(1, 2),
-      vi.fn(async () => [keyRow(1, [input])]),
-    );
+    const reveal = await getEsploraPubkey(address, {
+      fetchStats: stats(1, 2),
+      fetchPage: vi.fn(async () => [keyRow(1, [input])]),
+    });
 
     expect(reveal).toMatchObject({ pubkey, source: "spend", txid: keyRow(1).txid });
   });
@@ -375,11 +370,10 @@ describe("Esplora pubkey", () => {
     ["a P2WPKH spend", P2WPKH_INPUT.prevout.scriptpubkey_address, [keyRow(1, [P2WPKH_INPUT])]],
     ["a taproot output", TAPROOT, [keyRow(1, [], [TAPROOT_OUTPUT])]],
   ])("matches %s to an address written in capitals", async (_case, address, rows) => {
-    const reveal = await getEsploraPubkey(
-      address.toUpperCase(),
-      stats(1, 1),
-      vi.fn(async () => rows),
-    );
+    const reveal = await getEsploraPubkey(address.toUpperCase(), {
+      fetchStats: stats(1, 1),
+      fetchPage: vi.fn(async () => rows),
+    });
 
     expect(reveal.pubkey).not.toBeNull();
     expect(reveal.address).toBe(address.toUpperCase());
@@ -388,7 +382,7 @@ describe("Esplora pubkey", () => {
   it("reads a taproot output key from the first page of an address that never spent", async () => {
     const fetchPage = vi.fn(async () => [keyRow(7, [], [TAPROOT_OUTPUT])]);
 
-    const reveal = await getEsploraPubkey(TAPROOT, stats(0, 1), fetchPage);
+    const reveal = await getEsploraPubkey(TAPROOT, { fetchStats: stats(0, 1), fetchPage });
 
     expect(reveal).toEqual({
       address: TAPROOT,
@@ -403,11 +397,10 @@ describe("Esplora pubkey", () => {
   it("names the funding transaction when a taproot key shows in a spend", async () => {
     const input = { txid: "f".repeat(64), prevout: TAPROOT_OUTPUT, witness: ["00".repeat(64)] };
 
-    const reveal = await getEsploraPubkey(
-      TAPROOT,
-      stats(1, 2),
-      vi.fn(async () => [keyRow(1, [input])]),
-    );
+    const reveal = await getEsploraPubkey(TAPROOT, {
+      fetchStats: stats(1, 2),
+      fetchPage: vi.fn(async () => [keyRow(1, [input])]),
+    });
 
     expect(reveal).toMatchObject({ source: "output", txid: "f".repeat(64) });
   });
@@ -421,7 +414,7 @@ describe("Esplora pubkey", () => {
       }),
     );
 
-    const reveal = await getEsploraPubkey(P2PKH, stats(0, 5000), fetchPage);
+    const reveal = await getEsploraPubkey(P2PKH, { fetchStats: stats(0, 5000), fetchPage });
 
     expect(reveal).toMatchObject({ pubkey: null, spent: false });
     expect(fetchPage).toHaveBeenCalledTimes(1);
@@ -430,7 +423,7 @@ describe("Esplora pubkey", () => {
   it("answers from the counters alone for an address with no transactions", async () => {
     const fetchPage = vi.fn(async () => [keyRow(0)]);
 
-    const reveal = await getEsploraPubkey(P2PKH, stats(0, 0), fetchPage);
+    const reveal = await getEsploraPubkey(P2PKH, { fetchStats: stats(0, 0), fetchPage });
 
     expect(reveal).toEqual({
       address: P2PKH,
@@ -455,11 +448,10 @@ describe("Esplora pubkey", () => {
       }),
     );
 
-    const reveal = await getEsploraPubkey(
-      multisig.prevout.scriptpubkey_address,
-      stats(5000, 5000),
+    const reveal = await getEsploraPubkey(multisig.prevout.scriptpubkey_address, {
+      fetchStats: stats(5000, 5000),
       fetchPage,
-    );
+    });
 
     expect(reveal).toMatchObject({ pubkey: null, source: null, txid: null, spent: true });
     expect(fetchPage).toHaveBeenCalledTimes(40);

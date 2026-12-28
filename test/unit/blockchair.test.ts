@@ -730,7 +730,7 @@ describe("blockchair provider", () => {
     vi.stubEnv("BLOCKCHAIR_API_KEY", "bogus");
     const fetch = stubStatus(402, REJECTED);
 
-    const error = await withProvider(undefined, "bitcoin", ({ provider }) =>
+    const error = await withProvider({ chain: "bitcoin" }, ({ provider }) =>
       provider.getBalance(BTC_ADDRESS, "bitcoin"),
     ).catch((e: unknown) => e);
 
@@ -770,7 +770,7 @@ describe("blockchair provider", () => {
     });
     vi.stubGlobal("fetch", fetch);
 
-    const read = await withProvider(undefined, "bitcoin", async ({ name, provider }) => ({
+    const read = await withProvider({ chain: "bitcoin" }, async ({ name, provider }) => ({
       name,
       balance: (await provider.getBalance(BTC_ADDRESS, "bitcoin")).balance,
     }));

@@ -308,9 +308,12 @@ export class Mempool extends Provider {
     const c = chain ?? this.defaultChain;
     const transactions = await getEsploraAddressHistory(
       address,
-      { options, provider: this.name },
+      {
+        options,
+        provider: this.name,
+        nextPagePath: c === "pepecoin" ? peppoolHistoryPath : undefined,
+      },
       async (path) => this.api<MempoolAddressTx[]>(c, path),
-      c === "pepecoin" ? peppoolHistoryPath : undefined,
     );
 
     return transactions.map((tx) => mapTx(tx, address));
@@ -323,13 +326,13 @@ export class Mempool extends Provider {
 
   override async getPubkey(address: string, chain?: ChainKey): Promise<PubkeyReveal> {
     const c = chain ?? this.defaultChain;
-    const reveal = await getEsploraPubkey(
-      address,
-      async () => this.api<EsploraAddressStats>(c, `/api/address/${encodeURIComponent(address)}`),
-      async (path) => this.api<EsploraKeyTransaction[]>(c, path),
-      c === "pepecoin" ? peppoolHistoryPath : undefined,
-      c === "pepecoin" ? PEPPOOL_KEY_ROWS : undefined,
-    );
+    const reveal = await getEsploraPubkey(address, {
+      fetchStats: async () =>
+        this.api<EsploraAddressStats>(c, `/api/address/${encodeURIComponent(address)}`),
+      fetchPage: async (path) => this.api<EsploraKeyTransaction[]>(c, path),
+      nextPagePath: c === "pepecoin" ? peppoolHistoryPath : undefined,
+      maxRows: c === "pepecoin" ? PEPPOOL_KEY_ROWS : undefined,
+    });
     return { ...reveal, chain: c };
   }
 

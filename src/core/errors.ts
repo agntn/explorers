@@ -109,7 +109,11 @@ export class HTTPError extends ExplorerError {
   /** The reason the message ends with, for a surface that shows it without the URL. */
   public readonly reason?: string | undefined;
 
-  constructor(statusCode: number, url: string, body?: string, provider?: string) {
+  constructor(
+    statusCode: number,
+    url: string,
+    { body, provider }: Readonly<{ body?: string; provider?: string }> = {},
+  ) {
     const status = `HTTP ${statusCode} from ${url}`;
     const reason = responseReason(body);
     const quoted = reason === undefined || reason === status ? undefined : reason;
@@ -142,12 +146,12 @@ export class TransportError extends ExplorerError {
 
   /**
    * @param {string} reason - Message of the innermost cause, such as `connect ECONNREFUSED`.
-   * @param {string} url - Request URL, when known.
-   * @param {string} code - System error code or DOMException name, such as `ENOTFOUND` or
-   *   `TimeoutError`.
-   * @param {string} provider - Provider that sent the request.
+   * @param options - Request URL, system error code and provider, when known.
    */
-  constructor(reason: string, url?: string, code?: string, provider?: string) {
+  constructor(
+    reason: string,
+    { url, code, provider }: Readonly<{ url?: string; code?: string; provider?: string }> = {},
+  ) {
     const source = provider === undefined ? "" : ` from ${provider}`;
     super(`No response${source} (${reason})${url === undefined ? "" : `: ${url}`}`, provider);
     this.code = code;
@@ -408,22 +412,19 @@ function authenticationError(context: FailureContext): AuthError {
 
 function httpError(context: FailureContext): HTTPError {
   const body = context.failure ? responseBody(context.failure) : undefined;
-  return new HTTPError(
-    context.status,
-    context.url ?? "unknown",
-    body ?? context.message,
-    context.provider,
-  );
+  return new HTTPError(context.status, context.url ?? "unknown", {
+    body: body ?? context.message,
+    provider: context.provider,
+  });
 }
 
 function classifyFailure(context: FailureContext): ExplorerError | undefined {
   if (isTransportFailure(context)) {
-    return new TransportError(
-      context.cause.reason,
-      context.url,
-      context.cause.code,
-      context.provider,
-    );
+    return new TransportError(context.cause.reason, {
+      url: context.url,
+      code: context.cause.code,
+      provider: context.provider,
+    });
   }
   if (isChallenge(context)) return challengeError(context);
   if (isNotFoundFailure(context)) return new NotFoundError(context.resource, context.provider);

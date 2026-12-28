@@ -149,7 +149,7 @@ function windowOf(options: Readonly<TxHistoryOptions>) {
     throw new ExplorerError("NearBlocks lists history newest first only", NearBlocks.key);
   if (options.startBlock !== undefined || options.endBlock !== undefined)
     throw new ExplorerError("NearBlocks history takes no block bounds", NearBlocks.key);
-  return historyPage(options, 250, NearBlocks.key);
+  return historyPage(options, { maxRows: 250, provider: NearBlocks.key });
 }
 
 export class NearBlocks extends Provider {

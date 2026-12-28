@@ -344,11 +344,10 @@ export class Blockchair extends Provider {
     const c = chain ?? this.defaultChain;
     assertSafePathSegment(address, "address");
     refuseHistoryOrder(options);
-    const { limit, offset } = historyPage(
-      options,
-      MAX_OFFSET + clampMaxResults(options?.limit),
-      this.name,
-    );
+    const { limit, offset } = historyPage(options, {
+      maxRows: MAX_OFFSET + clampMaxResults(options?.limit),
+      provider: this.name,
+    });
     const url = this.buildUrl(c, `/dashboards/address/${encodeURIComponent(address)}`, {
       limit,
       offset: offset || undefined,

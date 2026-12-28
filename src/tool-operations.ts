@@ -195,12 +195,14 @@ function select<T>(
 ): Promise<T> {
   const { chain, provider } = read.route;
   return withProvider(
-    provider,
-    chain === undefined ? undefined : normalizeChain(chain),
+    {
+      preferred: provider,
+      chain: chain === undefined ? undefined : normalizeChain(chain),
+      capability: read.capability,
+      input: read.input,
+      signal: read.signal,
+    },
     run,
-    read.capability,
-    read.input,
-    read.signal,
   );
 }
 

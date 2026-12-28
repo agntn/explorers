@@ -64,4 +64,4 @@ export {
 } from "./core/registry.ts";
 export type { ProviderListing } from "./core/registry.ts";
 export { PROVIDER_DEFAULT_CHAIN, resolveProvider, withProvider } from "./core/resolve.ts";
-export type { ProviderContext } from "./core/resolve.ts";
+export type { ProviderContext, ProviderOptions } from "./core/resolve.ts";

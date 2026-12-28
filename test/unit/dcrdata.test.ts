@@ -36,13 +36,11 @@ describe("dcrdata balances", () => {
   it("routes Decred aliases and the provider default through the public registry", async () => {
     stub(summary());
     const result = await withProvider(
-      undefined,
-      normalizeChain("dcr"),
+      { chain: normalizeChain("dcr"), capability: "balances" },
       async ({ provider, chain }) => {
         expect(provider.name).toBe("dcrdata");
         return provider.getBalance(ADDRESS, chain);
       },
-      "balances",
     );
     expect(result).toMatchObject({
       address: ADDRESS,
@@ -57,7 +55,7 @@ describe("dcrdata balances", () => {
       blockHash: null,
     });
     expect(Number.isNaN(Date.parse(result.fetchedAt))).toBe(false);
-    await expect(withProvider("dcrdata", undefined, async ({ chain }) => chain)).resolves.toBe(
+    await expect(withProvider({ preferred: "dcrdata" }, async ({ chain }) => chain)).resolves.toBe(
       "decred",
     );
     expect(getDefaultURL("dcrdata")).toBe("https://explorer.dcrdata.org/insight/api");

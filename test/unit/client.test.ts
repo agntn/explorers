@@ -68,12 +68,18 @@ describe("HTTP client", () => {
 
   /* Bodies the live services answered with, 2026-09-28. */
   it.each([
-    ["Esplora", 400, "text/plain", "Too many unspent outputs", "Too many unspent outputs"],
-    [
-      "Horizon",
-      400,
-      "application/problem+json",
-      JSON.stringify({
+    {
+      service: "Esplora",
+      status: 400,
+      type: "text/plain",
+      body: "Too many unspent outputs",
+      reason: "Too many unspent outputs",
+    },
+    {
+      service: "Horizon",
+      status: 400,
+      type: "application/problem+json",
+      body: JSON.stringify({
         type: "https://stellar.org/horizon-errors/bad_request",
         title: "Bad Request",
         status: 400,
@@ -83,13 +89,13 @@ describe("HTTP client", () => {
           reason: "invalid limit: value provided that is over limit max of 200",
         },
       }),
-      "invalid limit: value provided that is over limit max of 200",
-    ],
-    [
-      "Blockscout",
-      422,
-      "application/json",
-      JSON.stringify({
+      reason: "invalid limit: value provided that is over limit max of 200",
+    },
+    {
+      service: "Blockscout",
+      status: 422,
+      type: "application/json",
+      body: JSON.stringify({
         errors: [
           {
             title: "Invalid value",
@@ -98,30 +104,30 @@ describe("HTTP client", () => {
           },
         ],
       }),
-      "Invalid format. Expected ~r/^0x([A-Fa-f0-9]{40})$/",
-    ],
-    [
-      "Koios",
-      400,
-      "application/json",
-      JSON.stringify({
+      reason: "Invalid format. Expected ~r/^0x([A-Fa-f0-9]{40})$/",
+    },
+    {
+      service: "Koios",
+      status: 400,
+      type: "application/json",
+      body: JSON.stringify({
         code: "22P02",
         details: 'Array value must start with "{" or dimension information.',
         hint: null,
         message: 'malformed array literal: "x"',
       }),
-      'malformed array literal: "x"',
-    ],
-    [
-      "TONAPI",
-      400,
-      "application/json",
-      JSON.stringify({ error: "can't decode address zz" }),
-      "can't decode address zz",
-    ],
+      reason: 'malformed array literal: "x"',
+    },
+    {
+      service: "TONAPI",
+      status: 400,
+      type: "application/json",
+      body: JSON.stringify({ error: "can't decode address zz" }),
+      reason: "can't decode address zz",
+    },
   ])(
-    "ends the message with the reason a %s error names",
-    async (_service, status, type, body, reason) => {
+    "ends the message with the reason a $service error names",
+    async ({ status, type, body, reason }) => {
       vi.stubGlobal(
         "fetch",
         vi.fn(async () => new Response(body, { status, headers: { "Content-Type": type } })),
@@ -215,31 +221,33 @@ describe("HTTP client", () => {
   });
 
   it.each([
-    [
-      "refused connection",
-      Object.assign(new Error("connect ECONNREFUSED 203.0.113.7:443"), { code: "ECONNREFUSED" }),
-      "ECONNREFUSED",
-      "connect ECONNREFUSED 203.0.113.7:443",
-    ],
-    [
-      "unresolved host",
-      Object.assign(new Error("getaddrinfo ENOTFOUND example.test"), { code: "ENOTFOUND" }),
-      "ENOTFOUND",
-      "getaddrinfo ENOTFOUND example.test",
-    ],
-    [
-      "refusal on every address",
-      Object.assign(
+    {
+      label: "refused connection",
+      cause: Object.assign(new Error("connect ECONNREFUSED 203.0.113.7:443"), {
+        code: "ECONNREFUSED",
+      }),
+      code: "ECONNREFUSED",
+      reason: "connect ECONNREFUSED 203.0.113.7:443",
+    },
+    {
+      label: "unresolved host",
+      cause: Object.assign(new Error("getaddrinfo ENOTFOUND example.test"), { code: "ENOTFOUND" }),
+      code: "ENOTFOUND",
+      reason: "getaddrinfo ENOTFOUND example.test",
+    },
+    {
+      label: "refusal on every address",
+      cause: Object.assign(
         new AggregateError(
           [Object.assign(new Error("connect ECONNREFUSED ::1:443"), { code: "ECONNREFUSED" })],
           "",
         ),
         { code: "ECONNREFUSED" },
       ),
-      "ECONNREFUSED",
-      "connect ECONNREFUSED ::1:443",
-    ],
-  ])("names the %s behind a request that got no response", async (_label, cause, code, reason) => {
+      code: "ECONNREFUSED",
+      reason: "connect ECONNREFUSED ::1:443",
+    },
+  ])("names the $label behind a request that got no response", async ({ cause, code, reason }) => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {

@@ -238,9 +238,7 @@ function isNative(asset: AssetHolder): boolean {
 
 function tokenTransfer(
   asset: AssetHolder,
-  amount: string,
-  from: string,
-  to: string,
+  { amount, from, to }: Readonly<{ amount: string; from: string; to: string }>,
   context: RowContext,
 ): TokenTransfer {
   const value = toStroops(amount);
@@ -288,7 +286,7 @@ function paymentParties(op: HorizonOperation, context: RowContext): Parties {
     from,
     to,
     value: "0",
-    tokenTransfers: [tokenTransfer(op, amount, from, to ?? "", context)],
+    tokenTransfers: [tokenTransfer(op, { amount, from, to: to ?? "" }, context)],
   };
 }
 
@@ -308,7 +306,11 @@ function invocationParties(op: HorizonOperation, context: RowContext): Parties {
     tokenTransfers: changes
       .filter((change) => !isNative(change))
       .map((change) =>
-        tokenTransfer(change, change.amount, change.from ?? "", change.to ?? "", context),
+        tokenTransfer(
+          change,
+          { amount: change.amount, from: change.from ?? "", to: change.to ?? "" },
+          context,
+        ),
       ),
   };
 }
@@ -504,7 +506,11 @@ export class Horizon extends Provider {
     return options.nonZeroOnly ? holdings.filter((holding) => holding.balance !== "0") : holdings;
   }
 
-  private async paymentsPage(address: string, order: string, limit: number, cursor?: string) {
+  private async paymentsPage(
+    address: string,
+    { order, limit }: Readonly<{ order: string; limit: number }>,
+    cursor?: string,
+  ) {
     const query = buildQuery({
       order,
       limit,
@@ -519,11 +525,12 @@ export class Horizon extends Provider {
     return parsed.data._embedded.records;
   }
 
-  private async walkPayments(address: string, order: string, limit: number, page: number) {
+  private async walkPayments(address: string, window: Readonly<ReturnType<typeof historyWindow>>) {
+    const { limit, page } = window;
     let cursor: string | undefined;
     let records: HorizonOperation[] = [];
     for (let index = 1; index <= page; index += 1) {
-      records = await this.paymentsPage(address, order, limit, cursor);
+      records = await this.paymentsPage(address, window, cursor);
       if (records.length < limit) return index === page ? records : [];
       cursor = records.at(-1)?.paging_token;
     }
@@ -545,8 +552,7 @@ export class Horizon extends Provider {
   ): Promise<Transaction[]> {
     assertChain(chain);
     assertAccount(address);
-    const { limit, order, page } = historyWindow(options, PAGE_LIMIT);
-    const records = await this.walkPayments(address, order, limit, page);
+    const records = await this.walkPayments(address, historyWindow(options, PAGE_LIMIT));
     return records.map(mapOperation);
   }
 
@@ -574,7 +580,7 @@ export class Horizon extends Provider {
       scanned < TRANSFER_SCAN_PAGES && transfers.length < wanted;
       scanned += 1
     ) {
-      const records = await this.paymentsPage(address, order, PAGE_LIMIT, cursor);
+      const records = await this.paymentsPage(address, { order, limit: PAGE_LIMIT }, cursor);
       transfers = [...transfers, ...matchingTransfers(records, options.token)];
       if (records.length < PAGE_LIMIT) break;
       cursor = records.at(-1)?.paging_token;

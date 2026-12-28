@@ -100,14 +100,9 @@ function credentialsOf(name: string): string {
   return (ENV_MAP[name] ?? []).map((key) => process.env[key] ?? "").join("\0");
 }
 
-function rememberPlanLimit(
-  name: string,
-  chain: ChainKey,
-  capability: ProviderCapability,
-  credentials: string,
-): void {
+function rememberPlanLimit(key: string, credentials: string): void {
   planLimits ??= new Map();
-  planLimits.set(planLimitKey(name, chain, capability), {
+  planLimits.set(key, {
     credentials,
     until: Date.now() + PLAN_LIMIT_TTL_MS,
   });
@@ -128,19 +123,6 @@ export function forgetPlanLimits(): void {
   planLimits = undefined;
 }
 
-function appendRankedProvider(
-  ranked: readonly string[],
-  name: string,
-  chain?: ChainKey,
-  capability?: ProviderCapability,
-): readonly string[] {
-  const fitsChain = chain === undefined || supportsChain(name, chain);
-  const fitsCapability = capability === undefined || supportsCapability(name, capability, chain);
-  return has(name) && fitsChain && fitsCapability && !ranked.includes(name)
-    ? [...ranked, name]
-    : ranked;
-}
-
 function configuredProviderNames(): string[] {
   return Object.entries(ENV_MAP)
     .filter(([, envKeys]) => hasConfiguredCredentials(envKeys))
@@ -155,31 +137,25 @@ function keylessProviderNames(mode: "primary" | "fallback"): string[] {
   return mode === "fallback" ? [...keyless, ...OPTIONAL_CREDENTIAL_PROVIDERS] : keyless;
 }
 
-function appendCandidates(
-  ranked: readonly string[],
-  candidates: readonly string[],
-  chain?: ChainKey,
-  capability?: ProviderCapability,
-): readonly string[] {
-  let result = ranked;
-  for (const name of candidates) result = appendRankedProvider(result, name, chain, capability);
-  return result;
-}
-
 function rankProviders(
   chain?: ChainKey,
   mode: "primary" | "fallback" = "primary",
   capability?: ProviderCapability,
 ): string[] {
-  let ranked = appendCandidates([], configuredProviderNames(), chain, capability);
-  ranked = appendCandidates(ranked, keylessProviderNames(mode), chain, capability);
+  const candidates = new Set([...configuredProviderNames(), ...keylessProviderNames(mode)]);
   if (mode === "primary" && chain !== undefined) {
-    ranked = appendCandidates(ranked, providers(), chain, capability);
+    for (const name of providers()) candidates.add(name);
   }
+  const ranked = [...candidates].filter(
+    (name) =>
+      has(name) &&
+      (chain === undefined || supportsChain(name, chain)) &&
+      (capability === undefined || supportsCapability(name, capability, chain)),
+  );
   // A refused provider stays last rather than leaving: when nobody else serves the read, its
   // refusal is still the most useful answer.
   const limited = ranked.filter((name) => isPlanLimited(name, chain, capability));
-  if (limited.length === 0) return [...ranked];
+  if (limited.length === 0) return ranked;
   if (mode === "fallback") return ranked.filter((name) => !limited.includes(name));
   return [...ranked.filter((name) => !limited.includes(name)), ...limited];
 }
@@ -237,8 +213,7 @@ export interface ProviderContext {
 function suggestProviders(
   /* oxlint-disable-next-line typescript/prefer-readonly-parameter-types */
   error: UnsupportedChainError | UnsupportedOperationError,
-  name: string,
-  chain: ChainKey,
+  { name, chain }: Pick<ProviderContext, "name" | "chain">,
   capability: ProviderCapability | undefined,
 ): void {
   if (error.provider !== name) return;
@@ -315,6 +290,14 @@ function startingChain(
   );
 }
 
+export interface ProviderOptions {
+  readonly preferred?: string;
+  readonly chain?: ChainKey;
+  readonly capability?: ProviderCapability;
+  readonly input?: string | readonly string[];
+  readonly signal?: AbortSignal;
+}
+
 /**
  * Run one read with provider selection and one automatic retry on another provider after a rate
  * or plan limit, no response at all, or a 5xx. When the retry fails too, its error carries the
@@ -331,23 +314,16 @@ function startingChain(
  * A signal reaches every request of the created provider. Once it aborts, the read stays with the
  * provider it reached, whatever that provider threw.
  *
- * @param {string | undefined} preferred - The `preferred` value.
- * @param {ChainKey | undefined} chain - The `chain` value.
- * @param {(context: Readonly<ProviderContext>) => Promise<T>} run - The `run` value.
- * @param {ProviderCapability} capability - Operation required from an automatic selection.
- * @param {string | readonly string[]} input - Address or addresses the read is about.
- * @param {AbortSignal} signal - Cancels the read and its requests.
- * @returns {Promise<T>} The resulting value.
+ * @param options - Provider preference, chain, required capability, address input and abort signal.
+ * @param run - The read to try on each selected provider.
+ * @returns {Promise<T>} The result of the successful read.
  */
 export async function withProvider<T>(
-  preferred: string | undefined,
-  chain: ChainKey | undefined,
+  options: ProviderOptions,
   /* oxlint-disable-next-line typescript/prefer-readonly-parameter-types */
   run: (context: ProviderContext) => Promise<T>,
-  capability?: ProviderCapability,
-  input?: string | readonly string[],
-  signal?: AbortSignal,
 ): Promise<T> {
+  const { preferred, chain, capability, input, signal } = options;
   const requestedChain = startingChain(preferred, chain, input);
   const primaryName = resolveProvider(preferred, requestedChain, capability);
   const effectiveChain = requestedChain ?? normalizeChain(PROVIDER_DEFAULT_CHAIN[primaryName]);
@@ -358,8 +334,9 @@ export async function withProvider<T>(
     const provider = await create(name, { signal });
     // The constructor has just read the key, so a refusal from this read belongs to that key.
     const credentials = credentialsOf(name);
+    const context = { chain: effectiveChain, name, provider };
     try {
-      return await run({ chain: effectiveChain, name, provider });
+      return await run(context);
     } catch (error) {
       // Without a capability the refusal names no operation, and remembering it would bench the
       // provider for reads its plan does cover.
@@ -368,10 +345,10 @@ export async function withProvider<T>(
         capability !== undefined &&
         error instanceof PlanRestrictedError
       ) {
-        rememberPlanLimit(name, effectiveChain, capability, credentials);
+        rememberPlanLimit(planLimitKey(name, effectiveChain, capability), credentials);
       }
       if (error instanceof UnsupportedChainError || error instanceof UnsupportedOperationError) {
-        suggestProviders(error, name, effectiveChain, capability);
+        suggestProviders(error, context, capability);
       }
       throw error;
     }

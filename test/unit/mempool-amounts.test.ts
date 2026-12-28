@@ -8,14 +8,13 @@ const HASH = "a".repeat(64);
 function transactionJSON(
   inputs: readonly string[],
   outputs: readonly string[],
-  fee = "1000",
   sender = ADDRESS,
 ): string {
   return `{
     "txid": "${HASH}",
     "vin": [${inputs.map((value) => `{"prevout":{"scriptpubkey_address":"${sender}","value":${value}}}`).join(",")}],
     "vout": [${outputs.join(",")}],
-    "fee": ${fee},
+    "fee": 1000,
     "status": {"confirmed": true, "block_height": 100}
   }`;
 }
@@ -35,25 +34,29 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("mempool Pepecoin amounts", () => {
   it.each([
-    ["one unsafe output", ["9007199254740993"], "9007199254740993", "90071992.54740993"],
-    [
-      "two unsafe outputs",
-      ["9007199254740993", "9007199254740993"],
-      "18014398509481986",
-      "180143985.09481986",
-    ],
-    [
-      "safe outputs with an unsafe sum",
-      ["9007199254740990", "3"],
-      "9007199254740993",
-      "90071992.54740993",
-    ],
-  ])("keeps received amounts exact for %s", async (_label, amounts, value, valueFormatted) => {
+    {
+      label: "one unsafe output",
+      amounts: ["9007199254740993"],
+      value: "9007199254740993",
+      valueFormatted: "90071992.54740993",
+    },
+    {
+      label: "two unsafe outputs",
+      amounts: ["9007199254740993", "9007199254740993"],
+      value: "18014398509481986",
+      valueFormatted: "180143985.09481986",
+    },
+    {
+      label: "safe outputs with an unsafe sum",
+      amounts: ["9007199254740990", "3"],
+      value: "9007199254740993",
+      valueFormatted: "90071992.54740993",
+    },
+  ])("keeps received amounts exact for $label", async ({ amounts, value, valueFormatted }) => {
     stubResponse(
       `[${transactionJSON(
         [(BigInt(value) + 1000n).toString()],
         amounts.map((amount) => outputJSON(ADDRESS, amount)),
-        "1000",
         RECIPIENT,
       )}]`,
     );
