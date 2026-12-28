@@ -11,6 +11,8 @@ import type {
   ProviderConfig,
   TokenBalance,
   TokenBalanceOptions,
+  TokenTransfer,
+  TokenTransferOptions,
   Transaction,
   TxHistoryOptions,
   TxStatus,
@@ -47,6 +49,20 @@ const SYSTEM_PROGRAMS = new Set([
   "ComputeBudget111111111111111111111111111111",
 ]);
 
+interface SplMovement {
+  readonly mint: string;
+  readonly tokenAmount: number | string;
+  readonly fromUserAccount: string;
+  readonly toUserAccount: string;
+  readonly tokenStandard?: string;
+}
+
+/** A balance change gives the mint's scale, not the amount of an individual swap leg. */
+interface TokenChange {
+  readonly mint: string;
+  readonly rawTokenAmount: { readonly decimals: number };
+}
+
 interface HeliusTransaction {
   readonly signature: string;
   readonly slot: number;
@@ -54,6 +70,8 @@ interface HeliusTransaction {
   readonly fee: string | number;
   readonly feePayer: string;
   readonly transactionError?: unknown;
+  readonly tokenTransfers?: readonly SplMovement[];
+  readonly accountData?: readonly { readonly tokenBalanceChanges?: readonly TokenChange[] }[];
   readonly instructions?: readonly { readonly programId: string }[];
 }
 
@@ -78,6 +96,70 @@ interface HeliusAsset {
 interface HistoryQuery {
   readonly filters: Readonly<Record<string, string | number | undefined>>;
   readonly cursor: "before-signature" | "after-signature";
+}
+
+function transferUnits(amount: number | string, decimals: number): string {
+  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(amount));
+  if (match) {
+    const [, whole, fraction = "", exponent = "0"] = match;
+    const shift = decimals + Number(exponent) - fraction.length;
+    if (shift >= 0 && shift <= 20) {
+      const units = BigInt(whole + fraction) * 10n ** BigInt(shift);
+      if (typeof amount === "string" || units <= BigInt(Number.MAX_SAFE_INTEGER))
+        return String(units);
+    }
+  }
+  throw new ExplorerError(
+    "Helius transfer amount cannot be represented in exact mint units",
+    Helius.key,
+  );
+}
+
+function mintDecimals(tx: Readonly<HeliusTransaction>, mint: string): number {
+  for (const account of tx.accountData ?? []) {
+    const change = account.tokenBalanceChanges?.find((item) => item.mint === mint);
+    if (change) return change.rawTokenAmount.decimals;
+  }
+  throw new ExplorerError(`Helius omitted decimals for ${mint} in ${tx.signature}`, Helius.key);
+}
+
+function matchesMovement(
+  movement: Readonly<SplMovement>,
+  address: string,
+  token?: string,
+): boolean {
+  const { mint, fromUserAccount: from, toUserAccount: to } = movement;
+  if (!from || !to || (from !== address && to !== address)) return false;
+  return token === undefined || token === mint;
+}
+
+function* walletTransfers(
+  tx: Readonly<HeliusTransaction>,
+  address: string,
+  token?: string,
+): Generator<TokenTransfer> {
+  if (tx.transactionError) return;
+  for (const movement of tx.tokenTransfers ?? []) {
+    if (!matchesMovement(movement, address, token)) continue;
+    const { mint, fromUserAccount: from, toUserAccount: to, tokenStandard } = movement;
+    if (tokenStandard && tokenStandard !== "Fungible" && tokenStandard !== "FungibleAsset")
+      continue;
+
+    const decimals = mintDecimals(tx, mint);
+    const value = transferUnits(movement.tokenAmount, decimals);
+    yield {
+      contract: mint,
+      symbol: mint,
+      decimals,
+      value,
+      valueFormatted: formatWei(value, decimals),
+      from,
+      to,
+      txHash: tx.signature,
+      blockNumber: tx.slot,
+      timestamp: toTimestamp(tx.timestamp),
+    };
+  }
 }
 
 function isSlot(value: number | undefined): boolean {
@@ -187,7 +269,7 @@ export class Helius extends Provider {
       pubkeys: false,
       contractInfo: false,
       tokenBalances: true,
-      tokenTransfers: false,
+      tokenTransfers: true,
       gasData: false,
       blockInfo: false,
     };
@@ -243,24 +325,57 @@ export class Helius extends Provider {
     assertSafePathSegment(address, "address");
 
     const { limit, offset } = historyPage(options, { maxRows: HISTORY_ROWS, provider: this.name });
-    const { filters, cursor } = historyQuery(options);
-    const rows = offset + limit;
-    const path = `/v0/addresses/${encodeURIComponent(address)}/transactions`;
     const transactions: HeliusTransaction[] = [];
+    for await (const page of this.historyPages(address, historyQuery(options), offset + limit)) {
+      transactions.push(...page);
+    }
+    return transactions.slice(offset).map(mapTransaction);
+  }
+
+  private async *historyPages(address: string, query: Readonly<HistoryQuery>, rows: number) {
+    const path = `/v0/addresses/${encodeURIComponent(address)}/transactions`;
     let last: string | undefined;
-    while (transactions.length < rows) {
-      const size = Math.min(HISTORY_PAGE_SIZE, rows - transactions.length);
+    let remaining = rows;
+    while (remaining > 0) {
+      const size = Math.min(HISTORY_PAGE_SIZE, remaining);
       const page = await this.api<HeliusTransaction[]>(path, {
         limit: size,
-        ...filters,
-        [cursor]: last,
+        ...query.filters,
+        [query.cursor]: last,
       });
-      transactions.push(...page);
+      yield page;
       const next = page.at(-1)?.signature;
       if (page.length < size || next === undefined || next === last) break;
       last = next;
+      remaining -= page.length;
     }
-    return transactions.slice(offset, rows).map(mapTransaction);
+  }
+
+  override async getTokenTransfers(
+    address: string,
+    chain: ChainKey = "solana",
+    options: Readonly<TokenTransferOptions> = {},
+  ): Promise<TokenTransfer[]> {
+    if (chain !== "solana") throw new UnsupportedChainError(chain, this.name);
+    assertSafePathSegment(address, "address");
+    const { limit, offset } = historyPage(options, { maxRows: HISTORY_ROWS, provider: this.name });
+    const { filters, cursor } = historyQuery(options);
+    const query = { filters: { ...filters, "token-accounts": "balanceChanged" }, cursor };
+    const transfers: TokenTransfer[] = [];
+    let skip = offset;
+    for await (const page of this.historyPages(address, query, HISTORY_ROWS)) {
+      for (const tx of page) {
+        for (const transfer of walletTransfers(tx, address, options.token)) {
+          if (skip > 0) {
+            skip--;
+            continue;
+          }
+          transfers.push(transfer);
+          if (transfers.length === limit) return transfers;
+        }
+      }
+    }
+    return transfers;
   }
 
   /**

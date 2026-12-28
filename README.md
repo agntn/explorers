@@ -124,7 +124,7 @@ Every spend from a P2PKH or P2WPKH address leaves its key on chain, and a taproo
 | `pubkey`       | Whether an address has shown its public key, on Bitcoin, Litecoin, Pepecoin            | `explorers pubkey 1XPTgDRhN8...`     |
 | `contract`     | ABI, source and verification status                                                    | `explorers contract 0x1f984...`      |
 | `tokens`       | Token holdings, including CashTokens, Cardano native assets and NEAR fungible tokens   | `explorers tokens vitalik.eth`       |
-| `transfers`    | Token transfers on EVM chains, Stellar and NEAR                                        | `explorers transfers vitalik.eth`    |
+| `transfers`    | Token transfers on EVM chains, Solana, Stellar and NEAR                                | `explorers transfers vitalik.eth`    |
 | `gas`          | Current gas prices                                                                     | `explorers gas -c base`              |
 | `block`        | Block data by number                                                                   | `explorers block 18000000`           |
 | `providers`    | Registered providers and their capabilities                                            | `explorers providers`                |
@@ -159,8 +159,8 @@ That's most of it, really. `create()` loads one provider and nothing else. `with
 | **blockchair**     | Optional `BLOCKCHAIR_API_KEY`   | bitcoin, bitcoincash, litecoin, dogecoin, ethereum, ecash, zcash                      | balances, tx, block                                                                   |
 | **mempool**        | None                            | bitcoin, litecoin, pepecoin                                                           | balances, tx, utxos, pubkey, outspends, gas and block, the last three not on Pepecoin |
 | **blockstream**    | None                            | bitcoin                                                                               | balances, tx detail/history, outspends, utxos, pubkey, block                          |
-| **solscan**        | `SOLSCAN_API_KEY`               | solana                                                                                | balances, tx detail/history, block                                                    |
-| **helius**         | `HELIUS_API_KEY`                | solana                                                                                | tx detail/history, tokens                                                             |
+| **solscan**        | `SOLSCAN_API_KEY`               | solana                                                                                | balances, tx detail/history, block, transfers (paid)                                  |
+| **helius**         | `HELIUS_API_KEY`                | solana                                                                                | tx detail/history, tokens, transfers                                                  |
 | **ton**            | None                            | ton                                                                                   | balances, tx                                                                          |
 | **tronscan**       | `TRONSCAN_API_KEY`              | tron                                                                                  | balances, tx detail/history, block                                                    |
 | **aptos**          | None                            | aptos                                                                                 | no supported explorer operations                                                      |

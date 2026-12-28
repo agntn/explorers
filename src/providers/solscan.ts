@@ -10,6 +10,8 @@ import type {
   ChainKey,
   ProviderCapabilities,
   ProviderConfig,
+  TokenTransfer,
+  TokenTransferOptions,
   Transaction,
   TxHistoryOptions,
   TxStatus,
@@ -30,6 +32,51 @@ interface SolscanResponse<T> {
   readonly success: boolean;
   readonly data: T;
   readonly errors?: string | { readonly message?: string };
+}
+
+/** Solscan gives native SOL a lookalike address. Wrapped SOL ends in 2. */
+const NATIVE_SOL = "So11111111111111111111111111111111111111111";
+const TRANSFER_PAGE_SIZE = 100;
+
+interface SolscanTransfer {
+  readonly trans_id: string;
+  readonly block_id: number;
+  readonly block_time: number;
+  readonly activity_type: string;
+  readonly from_address: string;
+  readonly to_address: string;
+  readonly token_address: string;
+  readonly token_decimals: number;
+  readonly amount: number | string;
+}
+
+function matchesTransfer(row: Readonly<SolscanTransfer>, address: string, token?: string): boolean {
+  const { token_address: mint, from_address: from, to_address: to } = row;
+  if (row.activity_type !== "ACTIVITY_SPL_TRANSFER" || mint === NATIVE_SOL) return false;
+  if (token !== undefined && mint !== token) return false;
+  return Boolean(from && to && (from === address || to === address));
+}
+
+function mapTransfer(row: Readonly<SolscanTransfer>): TokenTransfer {
+  const value = String(row.amount);
+  return {
+    contract: row.token_address,
+    symbol: row.token_address,
+    decimals: row.token_decimals,
+    value,
+    valueFormatted: formatWei(value, row.token_decimals),
+    from: row.from_address,
+    to: row.to_address,
+    txHash: row.trans_id,
+    blockNumber: row.block_id,
+    timestamp: toTimestamp(row.block_time),
+  };
+}
+
+function transferWindow(options: Readonly<TokenTransferOptions>) {
+  if (options.startBlock !== undefined || options.endBlock !== undefined)
+    throw new ExplorerError("Solscan account transfers take no slot bounds", Solscan.key);
+  return historyPage(options, { maxRows: HISTORY_ROWS, provider: Solscan.key });
 }
 
 interface SolscanAccount {
@@ -168,7 +215,7 @@ export class Solscan extends Provider {
       pubkeys: false,
       contractInfo: false,
       tokenBalances: false,
-      tokenTransfers: false,
+      tokenTransfers: true,
       gasData: false,
       blockInfo: true,
     };
@@ -204,6 +251,45 @@ export class Solscan extends Provider {
       balanceFormatted: formatWei(balance, 9),
       symbol: "SOL",
     });
+  }
+
+  override async getTokenTransfers(
+    address: string,
+    chain: ChainKey = "solana",
+    options: Readonly<TokenTransferOptions> = {},
+  ): Promise<TokenTransfer[]> {
+    if (chain !== "solana") throw new UnsupportedChainError(chain, this.name);
+    assertSafePathSegment(address, "address");
+    const { limit, offset } = transferWindow(options);
+    const transfers: TokenTransfer[] = [];
+    let skip = offset;
+    for await (const rows of this.transferPages(address, options)) {
+      for (const row of rows) {
+        if (!matchesTransfer(row, address, options.token)) continue;
+        if (skip > 0) {
+          skip--;
+          continue;
+        }
+        transfers.push(mapTransfer(row));
+        if (transfers.length === limit) return transfers;
+      }
+    }
+    return transfers;
+  }
+
+  private async *transferPages(address: string, options: Readonly<TokenTransferOptions>) {
+    for (let page = 1; page <= HISTORY_ROWS / TRANSFER_PAGE_SIZE; page++) {
+      const rows = await this.api<SolscanTransfer[]>("/account/transfer", {
+        address,
+        activity_type: "ACTIVITY_SPL_TRANSFER",
+        token: options.token,
+        sort_order: options.sort ?? "desc",
+        page,
+        page_size: TRANSFER_PAGE_SIZE,
+      });
+      yield rows;
+      if (rows.length < TRANSFER_PAGE_SIZE) break;
+    }
   }
 
   async getTxHistory(

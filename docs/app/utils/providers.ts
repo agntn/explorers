@@ -2,7 +2,10 @@ import snapshot from "../data/explorers.json";
 
 export function hasNextPage(list: Readonly<{ provider: string; page: number; count: number; limit: number }>): boolean {
   if (list.count < list.limit) return false;
-  return list.provider !== "nearblocks" || (list.page + 1) * list.limit <= 250;
+  const next = (list.page + 1) * list.limit;
+  if (list.provider === "nearblocks") return next <= 250;
+  if (list.provider === "helius" || list.provider === "solscan") return next <= 1000;
+  return true;
 }
 
 /** One capability flag of `ProviderCapabilities`, as the registry lists them. */
@@ -148,13 +151,13 @@ const PRESENTATION: Record<string, ProviderPresentation> = {
     label: "Solscan",
     icon: "i-lucide-zap",
     envVars: ["SOLSCAN_API_KEY"],
-    blurb: "Solana balances, history, details and blocks through the Pro API. Needs a key.",
+    blurb: "Solana balances, history, details, blocks and SPL transfers. Transfers need a paid Solscan Pro API plan.",
   },
   helius: {
     label: "Helius",
     icon: "i-lucide-server",
     envVars: ["HELIUS_API_KEY"],
-    blurb: "Enhanced transactions and DAS token holdings on Solana. No balance endpoint, and it says so instead of faking one.",
+    blurb: "Solana transactions, SPL transfers and DAS holdings. A free Helius key covers transfers.",
   },
   ton: {
     label: "TONAPI",

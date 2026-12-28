@@ -36,6 +36,71 @@ describe("solscan provider", () => {
     provider = await create("solscan", { apiKey: "secret", baseUrl: "https://example.test/" });
   });
 
+  it("counts wrapped SOL, not native SOL or account changes, before paging", async () => {
+    const row = {
+      block_id: 275_794_898,
+      trans_id: "signature",
+      block_time: 1_720_171_655,
+      activity_type: "ACTIVITY_SPL_TRANSFER",
+      from_address: "sender",
+      to_address: ADDRESS,
+      from_token_account: "source",
+      to_token_account: "destination",
+      token_address: "So11111111111111111111111111111111111111112",
+      token_decimals: 9,
+      amount: 1_587_870_559,
+    };
+    const native = { ...row, token_address: "So11111111111111111111111111111111111111111" };
+    const fetch = stubJSON({
+      success: true,
+      data: [
+        native,
+        { ...row, activity_type: "ACTIVITY_SPL_MINT" },
+        row,
+        { ...row, from_address: ADDRESS, to_address: "recipient", amount: "9007199254740993" },
+      ],
+    });
+    await expect(
+      provider.getTokenTransfers!(ADDRESS, "solana", { limit: 1, page: 2 }),
+    ).resolves.toEqual([
+      {
+        from: ADDRESS,
+        to: "recipient",
+        contract: row.token_address,
+        symbol: row.token_address,
+        txHash: "signature",
+        blockNumber: row.block_id,
+        timestamp: "2024-07-05T09:27:35.000Z",
+        value: "9007199254740993",
+        decimals: 9,
+        valueFormatted: "9007199.254740993",
+      },
+    ]);
+    await expect(
+      provider.getTokenTransfers!(ADDRESS, "solana", {
+        token: row.token_address,
+        sort: "asc",
+        limit: 1,
+      }),
+    ).resolves.toMatchObject([{ valueFormatted: "1.587870559" }]);
+    const url = new URL(String(fetch.mock.calls[1]?.[0]));
+    expect(url.pathname).toBe("/account/transfer");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      address: ADDRESS,
+      token: row.token_address,
+      sort_order: "asc",
+      activity_type: "ACTIVITY_SPL_TRANSFER",
+    });
+  });
+
+  it("rejects slot bounds instead of returning transfers outside the range", async () => {
+    const fetch = stubJSON([]);
+    await expect(provider.getTokenTransfers!(ADDRESS, "solana", { startBlock: 0 })).rejects.toThrow(
+      /slot bounds/,
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("requires a Solscan API key", async () => {
     vi.stubEnv("SOLSCAN_API_KEY", "");
     await expect(create("solscan")).rejects.toThrow(AuthError);
@@ -50,7 +115,7 @@ describe("solscan provider", () => {
       pubkeys: false,
       contractInfo: false,
       tokenBalances: false,
-      tokenTransfers: false,
+      tokenTransfers: true,
       gasData: false,
       blockInfo: true,
     });
