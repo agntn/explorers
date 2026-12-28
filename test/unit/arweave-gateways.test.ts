@@ -68,10 +68,8 @@ describe("Arweave gateways", () => {
     );
     vi.stubGlobal("fetch", fetch);
     const answer = await withProvider(
-      undefined,
-      "arweave",
+      { chain: "arweave", capability: "txHistory" },
       async ({ name, provider }) => ({ name, rows: await provider.getTxHistory(ADDRESS) }),
-      "txHistory",
     );
     expect(answer).toEqual({ name: "ario", rows: [] });
     expect(new Set(fetch.mock.calls.map(([url]) => new URL(String(url)).host))).toEqual(

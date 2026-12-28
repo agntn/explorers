@@ -373,12 +373,11 @@ export class BlockCypher extends Provider {
   ): Promise<Transaction[]> {
     const feed = feedAddress(address, chain);
     const window = heightWindow(options);
-    const { limit, offset } = historyPage(
-      options,
-      HISTORY_PAGE * HISTORY_READS,
-      BlockCypher.key,
-      HISTORY_PAGE,
-    );
+    const { limit, offset } = historyPage(options, {
+      maxRows: HISTORY_PAGE * HISTORY_READS,
+      provider: BlockCypher.key,
+      maxLimit: HISTORY_PAGE,
+    });
     const { rows, complete } = await this.historyRows(chain, {
       feed,
       ...window,

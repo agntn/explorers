@@ -66,7 +66,7 @@ describe("Arweave gateway", () => {
     expect(supportsCapability("arweave", "txHistoryTags")).toBe(true);
     expect(supportsCapability("mempool", "txHistoryTags")).toBe(false);
     expect(provider.getTokenBalances).toBeUndefined();
-    await expect(withProvider("arweave", undefined, async ({ chain }) => chain)).resolves.toBe(
+    await expect(withProvider({ preferred: "arweave" }, async ({ chain }) => chain)).resolves.toBe(
       "arweave",
     );
   });

@@ -37,8 +37,7 @@ function slim(transaction) {
 
 async function record(target) {
   return withProvider(
-    target.provider,
-    target.chain,
+    { preferred: target.provider, chain: target.chain, capability: "balances" },
     async (selected) => {
       const [address] = await resolveAddresses(target.input, selected.chain);
       const balance = await selected.provider.getBalance(address, selected.chain);
@@ -62,7 +61,6 @@ async function record(target) {
         live: false,
       };
     },
-    "balances",
   );
 }
 

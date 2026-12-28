@@ -215,7 +215,7 @@ export class Ton extends Provider {
   ): Promise<Transaction[]> {
     const c = chain ?? "ton";
     if (c !== "ton") throw new UnsupportedChainError(c, "ton");
-    const { limit, offset } = historyPage(options, HISTORY_ROWS, this.name);
+    const { limit, offset } = historyPage(options, { maxRows: HISTORY_ROWS, provider: this.name });
     const { sortOrder, cursor } = historyQuery(options);
     const rows = offset + limit;
 

@@ -236,12 +236,11 @@ export class Blockstream extends Provider {
 
   override async getPubkey(address: string, chain?: ChainKey): Promise<PubkeyReveal> {
     const selectedChain = chain ?? this.defaultChain;
-    const reveal = await getEsploraPubkey(
-      address,
-      async () =>
+    const reveal = await getEsploraPubkey(address, {
+      fetchStats: async () =>
         this.api<EsploraAddressStats>(selectedChain, `/api/address/${encodeURIComponent(address)}`),
-      async (path) => this.api<EsploraKeyTransaction[]>(selectedChain, path),
-    );
+      fetchPage: async (path) => this.api<EsploraKeyTransaction[]>(selectedChain, path),
+    });
     return { ...reveal, chain: selectedChain };
   }
 

@@ -124,17 +124,12 @@ export async function cachedRead<T extends object>(
   const { prefix, ttl, capability, chain, preferred, params, run } = options;
   try {
     return await cachedAnswer(event, prefix, { ...params, chain, preferred }, ttl, () =>
-      withProvider(
-        preferred,
-        chain,
-        async (selected) => ({
-          provider: selected.name,
-          chain: selected.chain,
-          ...(await run(selected)),
-          fetchedAt: new Date().toISOString(),
-        }),
-        capability,
-      ),
+      withProvider({ preferred, chain, capability }, async (selected) => ({
+        provider: selected.name,
+        chain: selected.chain,
+        ...(await run(selected)),
+        fetchedAt: new Date().toISOString(),
+      })),
     );
   } catch (error) {
     return toHttpError(error);

@@ -163,12 +163,11 @@ export class Tronscan extends Provider {
     const { startBlock, endBlock } = options ?? {};
     assertBounds(startBlock, endBlock);
 
-    const { limit, offset } = historyPage(
-      options,
-      HISTORY_ROWS,
-      this.name,
-      Tronscan.maxHistoryPageSize,
-    );
+    const { limit, offset } = historyPage(options, {
+      maxRows: HISTORY_ROWS,
+      provider: this.name,
+      maxLimit: Tronscan.maxHistoryPageSize,
+    });
     const start = await this.boundary(startBlock);
     const end = endBlock === startBlock ? start : await this.boundary(endBlock);
     const response = await this.api<{ data: TronscanTransaction[] }>("/api/transaction", {

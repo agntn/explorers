@@ -250,16 +250,15 @@ export class Arweave extends Provider {
    * GraphQL combines owners and recipients with AND, so read each direction separately.
    * @param {string} address - Address to match.
    * @param {"owners" | "recipients"} direction - Indexed address field.
-   * @param {number} count - Number of rows needed before merging.
-   * @param {Readonly<TxHistoryOptions>} options - Order, block bounds and tag filters.
+   * @param window - Rows needed before merging and the filters shared by both directions.
    * @returns {Promise<IndexedTransaction[]>} Rows from one direction.
    */
   private async historyDirection(
     address: string,
     direction: "owners" | "recipients",
-    count: number,
-    options: Readonly<TxHistoryOptions>,
+    window: Readonly<{ count: number; options: Readonly<TxHistoryOptions> }>,
   ): Promise<IndexedTransaction[]> {
+    const { count, options } = window;
     const result: IndexedTransaction[] = [];
     const seen = new Set<string>();
     let after: string | undefined;
@@ -306,10 +305,11 @@ export class Arweave extends Provider {
     assertChain(chain, this.name);
     assertIdentifier(address, this.name);
     const { count, offset, limit } = historyWindow(options, this.name);
+    const window = { count, options };
     assertTagFilters(options, this.name);
     const [sent, received] = await Promise.all([
-      this.historyDirection(address, "owners", count, options),
-      this.historyDirection(address, "recipients", count, options),
+      this.historyDirection(address, "owners", window),
+      this.historyDirection(address, "recipients", window),
     ]);
     const unique = new Map([...sent, ...received].map((tx) => [tx.id, tx]));
     const order = options.sort === "asc" ? 1 : -1;

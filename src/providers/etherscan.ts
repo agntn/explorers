@@ -351,8 +351,7 @@ export class Etherscan extends Provider {
 
   private async api<T>(
     chain: ChainKey,
-    module: string,
-    action: string,
+    { module, action }: Readonly<{ module: string; action: string }>,
     params: Readonly<Record<string, string | number | undefined>> = {},
   ): Promise<T> {
     const query = buildQuery({
@@ -370,10 +369,14 @@ export class Etherscan extends Provider {
 
   async getBalance(address: string, chain?: ChainKey): Promise<Balance> {
     const c = chain ?? this.defaultChain;
-    const result = await this.api<string>(c, "account", "balance", {
-      address,
-      tag: "latest",
-    });
+    const result = await this.api<string>(
+      c,
+      { module: "account", action: "balance" },
+      {
+        address,
+        tag: "latest",
+      },
+    );
 
     return this.snapshotBalance({
       address,
@@ -393,8 +396,7 @@ export class Etherscan extends Provider {
     const limit = clampMaxResults(options?.limit);
     const result = await this.api<EtherscanTx[]>(
       c,
-      "account",
-      "txlist",
+      { module: "account", action: "txlist" },
       historyParams(address, options, limit),
     );
 
@@ -406,8 +408,7 @@ export class Etherscan extends Provider {
     const c = chain ?? this.defaultChain;
     const tx = await this.api<Record<string, string | null> | null>(
       c,
-      "proxy",
-      "eth_getTransactionByHash",
+      { module: "proxy", action: "eth_getTransactionByHash" },
       { txhash: hash },
     );
 
@@ -417,8 +418,7 @@ export class Etherscan extends Provider {
 
     const receipt = await this.api<Record<string, string | null> | null>(
       c,
-      "proxy",
-      "eth_getTransactionReceipt",
+      { module: "proxy", action: "eth_getTransactionReceipt" },
       { txhash: hash },
     );
 
@@ -450,9 +450,13 @@ export class Etherscan extends Provider {
   override async getContractInfo(address: string, chain?: ChainKey): Promise<ContractInfo> {
     const c = chain ?? this.defaultChain;
 
-    const source = await this.api<Array<Record<string, string>>>(c, "contract", "getsourcecode", {
-      address,
-    });
+    const source = await this.api<Array<Record<string, string>>>(
+      c,
+      { module: "contract", action: "getsourcecode" },
+      {
+        address,
+      },
+    );
     return mapContract(address, source[0]);
   }
 
@@ -462,9 +466,13 @@ export class Etherscan extends Provider {
     options?: Readonly<TokenBalanceOptions>,
   ): Promise<TokenBalance[]> {
     const c = chain ?? this.defaultChain;
-    const result = await this.api<EtherscanTokenBalance[]>(c, "account", "addresstokenbalance", {
-      address,
-    });
+    const result = await this.api<EtherscanTokenBalance[]>(
+      c,
+      { module: "account", action: "addresstokenbalance" },
+      {
+        address,
+      },
+    );
 
     let tokens = result.map((token) => {
       const decimals = Number(token.TokenDivisor);
@@ -492,17 +500,24 @@ export class Etherscan extends Provider {
   ): Promise<TokenTransfer[]> {
     const c = chain ?? this.defaultChain;
     const limit = clampMaxResults(options?.limit);
-    const result = await this.api<EtherscanTokenTx[]>(c, "account", "tokentx", {
-      ...historyParams(address, options, limit),
-      contractaddress: options?.token,
-    });
+    const result = await this.api<EtherscanTokenTx[]>(
+      c,
+      { module: "account", action: "tokentx" },
+      {
+        ...historyParams(address, options, limit),
+        contractaddress: options?.token,
+      },
+    );
 
     return Array.isArray(result) ? result.map(mapTokenTransfer) : [];
   }
 
   override async getGasData(chain?: ChainKey): Promise<GasData> {
     const c = chain ?? this.defaultChain;
-    const result = await this.api<EtherscanGasResult>(c, "gastracker", "gasoracle");
+    const result = await this.api<EtherscanGasResult>(c, {
+      module: "gastracker",
+      action: "gasoracle",
+    });
 
     return {
       chain: c,
@@ -515,10 +530,14 @@ export class Etherscan extends Provider {
   }
 
   #rpcBlock(chain: ChainKey, tag: string): Promise<EtherscanBlockResult | null> {
-    return this.api<EtherscanBlockResult | null>(chain, "proxy", "eth_getBlockByNumber", {
-      tag,
-      boolean: "false",
-    });
+    return this.api<EtherscanBlockResult | null>(
+      chain,
+      { module: "proxy", action: "eth_getBlockByNumber" },
+      {
+        tag,
+        boolean: "false",
+      },
+    );
   }
 
   override async getBlockInfo(blockNumber: number, chain?: ChainKey): Promise<BlockInfo> {

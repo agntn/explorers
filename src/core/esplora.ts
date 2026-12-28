@@ -18,6 +18,7 @@ interface EsploraAddressTransaction {
 
 /** The caller's history options and the provider whose name a refusal carries. */
 export interface EsploraHistoryRequest {
+  readonly nextPagePath?: typeof confirmedHistoryPath;
   readonly options?: Readonly<TxHistoryOptions>;
   readonly provider: string;
 }
@@ -316,11 +317,15 @@ function belowRange(height: number | undefined, range?: BlockRange): boolean {
 /* Collect rows in range until there are enough, the range ends, or the walk outgrows its cap. */
 async function walkHistory<T extends EsploraAddressTransaction>(
   address: string,
-  scope: Readonly<{ range?: BlockRange; wanted: number }>,
+  scope: Readonly<{
+    range?: BlockRange;
+    wanted: number;
+    nextPagePath?: typeof confirmedHistoryPath;
+  }>,
   fetchPage: (path: string) => Promise<T[]>,
-  nextPagePath: (encodedAddress: string, encodedCursor: string) => string,
 ): Promise<{ rows: T[]; complete: boolean }> {
   const rows: T[] = [];
+  const nextPagePath = scope.nextPagePath ?? confirmedHistoryPath;
   let walked = 0;
   for await (const page of esploraHistoryPages(address, fetchPage, nextPagePath)) {
     if (walked >= ESPLORA_HISTORY_ROWS) return { rows, complete: false };
@@ -341,8 +346,6 @@ async function walkHistory<T extends EsploraAddressTransaction>(
  * @param {string} address - The `address` value.
  * @param {Readonly<EsploraHistoryRequest>} request - The history options and the provider key.
  * @param {(path: string) => Promise<T[]>} fetchPage - The `fetchPage` value.
- * @param {(encodedAddress: string, encodedCursor: string) => string} nextPagePath - Build the
- *   provider-specific confirmed-history cursor path.
  * @returns {Promise<T[]>} The resulting value.
  * @throws {UnsupportedOperationError} When the order or range reaches past the rows walked.
  */
@@ -350,14 +353,20 @@ export async function getEsploraAddressHistory<T extends EsploraAddressTransacti
   address: string,
   request: Readonly<EsploraHistoryRequest>,
   fetchPage: (path: string) => Promise<T[]>,
-  nextPagePath: (encodedAddress: string, encodedCursor: string) => string = confirmedHistoryPath,
 ): Promise<T[]> {
   const options = request.options ?? {};
-  const { limit, offset } = historyPage(options, ESPLORA_HISTORY_ROWS, request.provider);
+  const { limit, offset } = historyPage(options, {
+    maxRows: ESPLORA_HISTORY_ROWS,
+    provider: request.provider,
+  });
   const range = blockRange(options, request.provider);
   const ascending = options.sort === "asc";
   const wanted = ascending ? Number.POSITIVE_INFINITY : offset + limit;
-  const walk = await walkHistory(address, { range, wanted }, fetchPage, nextPagePath);
+  const walk = await walkHistory(
+    address,
+    { range, wanted, nextPagePath: request.nextPagePath },
+    fetchPage,
+  );
   if (!walk.complete) {
     const option = ascending ? "sort asc" : "block range";
     throw new UnsupportedOperationError(
@@ -484,21 +493,25 @@ function countOf(
  * Without a spend only a taproot output can show one, and every row pays it, so one page does.
  *
  * @param {string} address - The `address` value.
- * @param {() => Promise<EsploraAddressStats>} fetchStats - Read `/api/address/:address`.
- * @param {(path: string) => Promise<T[]>} fetchPage - Read one feed path.
- * @param {(encodedAddress: string, encodedCursor: string) => string} nextPagePath - Build the
- *   provider-specific confirmed-history cursor path.
- * @param {number} maxRows - Feed rows to walk before giving up.
+ * @param feed - Address stats and pages, with optional cursor path and row cap.
  * @returns {Promise<Omit<PubkeyReveal, "chain">>} The key and where it showed.
  */
 export async function getEsploraPubkey<T extends EsploraKeyTransaction>(
   address: string,
-  fetchStats: () => Promise<EsploraAddressStats>,
-  fetchPage: (path: string) => Promise<T[]>,
-  nextPagePath: (encodedAddress: string, encodedCursor: string) => string = confirmedHistoryPath,
-  maxRows = ESPLORA_HISTORY_ROWS,
+  feed: Readonly<{
+    fetchStats: () => Promise<EsploraAddressStats>;
+    fetchPage: (path: string) => Promise<T[]>;
+    nextPagePath?: typeof confirmedHistoryPath;
+    maxRows?: number;
+  }>,
 ): Promise<Omit<PubkeyReveal, "chain">> {
   assertSafePathSegment(address, "address");
+  const {
+    fetchStats,
+    fetchPage,
+    nextPagePath = confirmedHistoryPath,
+    maxRows = ESPLORA_HISTORY_ROWS,
+  } = feed;
   const stats = await fetchStats();
   const spent = countOf(stats, "spent_txo_count") > 0;
   const none = { address, pubkey: null, source: null, txid: null, spent };

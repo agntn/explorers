@@ -332,7 +332,7 @@ export class Blockscout extends Provider {
   ): Promise<Transaction[]> {
     const c = chain ?? this.defaultChain;
     assertSafePathSegment(address, "address");
-    const { limit, offset } = historyPage(options, HISTORY_ROWS, this.name);
+    const { limit, offset } = historyPage(options, { maxRows: HISTORY_ROWS, provider: this.name });
     refuseBlockBounds(options, "Blockscout transaction history takes no block bounds");
     const rows = offset + limit;
     const baseUrl = `${this.base(c)}/api/v2/addresses/${encodeURIComponent(address)}/transactions`;
@@ -437,7 +437,7 @@ export class Blockscout extends Provider {
   ): Promise<TokenTransfer[]> {
     const c = chain ?? this.defaultChain;
     assertSafePathSegment(address, "address");
-    const { limit, offset } = historyPage(options, HISTORY_ROWS, this.name);
+    const { limit, offset } = historyPage(options, { maxRows: HISTORY_ROWS, provider: this.name });
     refuseTransferOrder(options);
     const rows = offset + limit;
     const baseUrl = `${this.base(c)}/api/v2/addresses/${encodeURIComponent(address)}/token-transfers`;

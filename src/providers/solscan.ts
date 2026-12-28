@@ -102,7 +102,7 @@ function historyWindow(options: Readonly<TxHistoryOptions> = {}) {
     throw new ExplorerError("Solscan lists account history newest first only", Solscan.key);
   if (options.startBlock !== undefined || options.endBlock !== undefined)
     throw new ExplorerError("Solscan account history takes no block bounds", Solscan.key);
-  return historyPage(options, HISTORY_ROWS, Solscan.key);
+  return historyPage(options, { maxRows: HISTORY_ROWS, provider: Solscan.key });
 }
 
 async function collectAccountTransactions(

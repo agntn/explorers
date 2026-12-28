@@ -173,8 +173,7 @@ export class Blockberry extends Provider {
 
     const { limit, offset } = historyPage(
       { ...options, limit: options?.limit ? clampMaxResults(options.limit) : ACTIVITY_PAGE_SIZE },
-      HISTORY_ROWS,
-      this.name,
+      { maxRows: HISTORY_ROWS, provider: this.name },
     );
     const activities = await collectActivities(offset + limit, (size, nextCursor) => {
       const query = buildQuery({

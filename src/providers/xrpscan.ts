@@ -241,7 +241,7 @@ function historyWindow(options: Readonly<TxHistoryOptions> = {}) {
     throw new ExplorerError("XRPSCAN lists account history newest first only", XRPScan.key);
   if (options.startBlock !== undefined || options.endBlock !== undefined)
     throw new ExplorerError("XRPSCAN account history takes no ledger bounds", XRPScan.key);
-  return historyPage(options, MAX_HISTORY_ROWS, XRPScan.key);
+  return historyPage(options, { maxRows: MAX_HISTORY_ROWS, provider: XRPScan.key });
 }
 
 /** XRP Ledger balances, history, trust line holdings and ledgers from XRPSCAN. */

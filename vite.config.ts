@@ -17,33 +17,12 @@ export default defineConfig({
       "typescript/prefer-readonly-parameter-types": [
         "error",
         {
+          ...oxlint.rules["typescript/prefer-readonly-parameter-types"][1],
           allow: [
-            { from: "file", name: "ToolResult" },
-            {
-              from: "lib",
-              name: [
-                "AbortSignal",
-                "Request",
-                "RequestInfo",
-                "RequestInit",
-                "Response",
-                "RegExp",
-                "Uint8Array",
-                "URL",
-              ],
-            },
-            {
-              from: "package",
-              name: ["ExtensionAPI", "ToolDefinition"],
-              package: "@earendil-works/pi-coding-agent",
-            },
-            {
-              from: "package",
-              name: ["ExtensionAPI", "ToolDefinition"],
-              package: "@oh-my-pi/pi-coding-agent",
-            },
+            ...oxlint.rules["typescript/prefer-readonly-parameter-types"][1].allow,
+            { from: "lib", name: ["RequestInfo", "RequestInit", "RegExp"] },
+            { from: "package", name: "ToolDefinition", package: "@earendil-works/pi-coding-agent" },
           ],
-          ignoreInferredTypes: true,
         },
       ],
     },

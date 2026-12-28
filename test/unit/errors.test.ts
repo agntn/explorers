@@ -34,8 +34,8 @@ describe("ExplorerError", () => {
     expect(e).toBeInstanceOf(Error);
   });
   it("HTTPError", () => {
-    const e = new HTTPError(500, "https://api.example.com", "body", "x402");
-    expect(e.statusCode).toBe(500);
+    const e = new HTTPError(500, "https://api.example.com", { body: "body", provider: "x402" });
+    expect(e).toMatchObject({ statusCode: 500, body: "body", provider: "x402" });
   });
   it("HTTPError redacts hyphenated api-key query params", () => {
     const e = new HTTPError(500, "https://api.example.com/v0/txs?api-key=secret&limit=5");
@@ -48,7 +48,7 @@ describe("ExplorerError", () => {
     expect(e.rawUrl).not.toContain("secret");
   });
   it("HTTPError redacts keys in a server-echoed body", () => {
-    const e = new HTTPError(500, "https://x", "echo of https://x?api-key=secret");
+    const e = new HTTPError(500, "https://x", { body: "echo of https://x?api-key=secret" });
     expect(e.body).toContain("api-key=REDACTED");
     expect(e.body).not.toContain("secret");
   });
@@ -61,54 +61,58 @@ describe("ExplorerError", () => {
     expect(e.message).toBe("HTTP 500 from https://api.example.com/v0/txs?api-key=REDACTED&limit=5");
   });
   it("HTTPError quotes a reason without terminal controls or line breaks", () => {
-    const e = new HTTPError(
-      400,
-      "https://x",
-      "\u001B[2J\u001B[31mbad\u001B[0m\r\nError: forged line",
-    );
+    const e = new HTTPError(400, "https://x", {
+      body: "\u001B[2J\u001B[31mbad\u001B[0m\r\nError: forged line",
+    });
     expect(e.message).toBe("HTTP 400 from https://x: [2J[31mbad[0m Error: forged line");
   });
   it("HTTPError keeps the quoted reason apart from the URL", () => {
-    const e = new HTTPError(
-      400,
-      "https://x?apikey=secret",
-      "Too many unspent outputs",
-      "blockstream",
-    );
+    const e = new HTTPError(400, "https://x?apikey=secret", {
+      body: "Too many unspent outputs",
+      provider: "blockstream",
+    });
     expect(e.reason).toBe("Too many unspent outputs");
-    expect(new HTTPError(502, "https://x", "<html>Bad gateway</html>").reason).toBeUndefined();
-    const echoed = new HTTPError(400, "https://x", "Bad request to https://x?apikey=secret");
+    expect(
+      new HTTPError(502, "https://x", { body: "<html>Bad gateway</html>" }).reason,
+    ).toBeUndefined();
+    const echoed = new HTTPError(400, "https://x", {
+      body: "Bad request to https://x?apikey=secret",
+    });
     expect(echoed.reason).toBe("Bad request to https://x?apikey=REDACTED");
   });
   it("HTTPError cuts a long reason between characters, not inside one", () => {
-    const e = new HTTPError(400, "https://x", `${"a".repeat(198)}${"\u{1F600}".repeat(5)}`);
+    const e = new HTTPError(400, "https://x", {
+      body: `${"a".repeat(198)}${"\u{1F600}".repeat(5)}`,
+    });
     expect(e.message).toBe(`HTTP 400 from https://x: ${"a".repeat(198)}\u{1F600}…`);
   });
   it("HTTPError keeps the reason after a key in the last query param", () => {
-    const e = new HTTPError(400, "https://x/api?module=account&apikey=secret", "Invalid address");
+    const e = new HTTPError(400, "https://x/api?module=account&apikey=secret", {
+      body: "Invalid address",
+    });
     expect(e.message).toBe(
       "HTTP 400 from https://x/api?module=account&apikey=REDACTED: Invalid address",
     );
   });
   it("HTTPError keeps the reason after a key in a middle query param", () => {
-    const e = new HTTPError(400, "https://x/api?apikey=secret&module=account", "Invalid address");
+    const e = new HTTPError(400, "https://x/api?apikey=secret&module=account", {
+      body: "Invalid address",
+    });
     expect(e.message).toBe(
       "HTTP 400 from https://x/api?apikey=REDACTED&module=account: Invalid address",
     );
   });
   it("HTTPError redacts a reason that echoes a URL with a trailing key", () => {
-    const e = new HTTPError(
-      400,
-      "https://x?apikey=secret",
-      "Bad request to https://x?apikey=secret",
-    );
+    const e = new HTTPError(400, "https://x?apikey=secret", {
+      body: "Bad request to https://x?apikey=secret",
+    });
     expect(e.message).toBe(
       "HTTP 400 from https://x?apikey=REDACTED: Bad request to https://x?apikey=REDACTED",
     );
     expect(e.message).not.toContain("secret");
   });
   it("HTTPError redacts keys in a quoted reason", () => {
-    const e = new HTTPError(400, "https://x", "Bad request to https://x?apikey=secret");
+    const e = new HTTPError(400, "https://x", { body: "Bad request to https://x?apikey=secret" });
     expect(e.message).toBe("HTTP 400 from https://x: Bad request to https://x?apikey=REDACTED");
   });
   it("AuthError", () => {

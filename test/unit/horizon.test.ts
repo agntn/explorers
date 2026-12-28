@@ -60,13 +60,11 @@ describe("horizon balances", () => {
   it("routes Stellar aliases and the provider default through the public registry", async () => {
     stub(account());
     const result = await withProvider(
-      undefined,
-      normalizeChain("xlm"),
+      { chain: normalizeChain("xlm"), capability: "balances" },
       async ({ provider, chain }) => {
         expect(provider.name).toBe("horizon");
         return provider.getBalance(ADDRESS, chain);
       },
-      "balances",
     );
     expect(result).toMatchObject({
       address: ADDRESS,
@@ -80,7 +78,7 @@ describe("horizon balances", () => {
     expect(result).not.toHaveProperty("funded");
     expect(result).not.toHaveProperty("unconfirmed");
     expect(Number.isNaN(Date.parse(result.fetchedAt))).toBe(false);
-    await expect(withProvider("horizon", undefined, async ({ chain }) => chain)).resolves.toBe(
+    await expect(withProvider({ preferred: "horizon" }, async ({ chain }) => chain)).resolves.toBe(
       "stellar",
     );
     expect(resolveProvider(undefined, "stellar", "tokenTransfers")).toBe("horizon");
