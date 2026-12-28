@@ -281,7 +281,7 @@ export class Solscan extends Provider {
     for (let page = 1; page <= HISTORY_ROWS / TRANSFER_PAGE_SIZE; page++) {
       const rows = await this.api<SolscanTransfer[]>("/account/transfer", {
         address,
-        activity_type: "ACTIVITY_SPL_TRANSFER",
+        "activity_type[]": "ACTIVITY_SPL_TRANSFER",
         token: options.token,
         sort_order: options.sort ?? "desc",
         page,

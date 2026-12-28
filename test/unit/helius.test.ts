@@ -144,7 +144,20 @@ describe("helius provider", () => {
     });
   });
 
-  it("keeps a single base unit and refuses to guess missing decimals or rounded amounts", async () => {
+  it("keeps the last mint unit even when JSON numbers round to the same float", async () => {
+    stubJSON(`[{"signature":"sig","slot":1,"timestamp":1700000000,
+      "accountData":[{"tokenBalanceChanges":[{"mint":"mint","rawTokenAmount":{"decimals":9}}]}],
+      "tokenTransfers":[
+        {"mint":"mint","fromUserAccount":"sender","toUserAccount":"${ADDRESS}","tokenAmount":9007199.254740991},
+        {"mint":"mint","fromUserAccount":"sender","toUserAccount":"${ADDRESS}","tokenAmount":9007199.2547409900}
+      ]}]`);
+    await expect(provider.getTokenTransfers!(ADDRESS)).resolves.toMatchObject([
+      { value: "9007199254740991", valueFormatted: "9007199.254740991" },
+      { value: "9007199254740990", valueFormatted: "9007199.25474099" },
+    ]);
+  });
+
+  it("keeps a single base unit and rejects missing decimals or fractional base units", async () => {
     const movement = {
       fromUserAccount: "sender",
       toUserAccount: ADDRESS,
@@ -158,7 +171,7 @@ describe("helius provider", () => {
     stubJSONPages([
       [{ ...tx, accountData }],
       [tx],
-      [{ ...tx, accountData, tokenTransfers: [{ ...movement, tokenAmount: 1e10 }] }],
+      [{ ...tx, accountData, tokenTransfers: [{ ...movement, tokenAmount: 1e-10 }] }],
     ]);
     await expect(provider.getTokenTransfers!(ADDRESS)).resolves.toMatchObject([
       { value: "1", valueFormatted: "0.000000001" },

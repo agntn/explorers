@@ -51,7 +51,7 @@ const SYSTEM_PROGRAMS = new Set([
 
 interface SplMovement {
   readonly mint: string;
-  readonly tokenAmount: number | string;
+  readonly tokenAmount: string;
   readonly fromUserAccount: string;
   readonly toUserAccount: string;
   readonly tokenStandard?: string;
@@ -94,19 +94,23 @@ interface HeliusAsset {
 
 /** The history query parameters for one order and slot range, and the cursor that pages it. */
 interface HistoryQuery {
+  readonly numberSourceKey?: string;
   readonly filters: Readonly<Record<string, string | number | undefined>>;
   readonly cursor: "before-signature" | "after-signature";
 }
 
-function transferUnits(amount: number | string, decimals: number): string {
-  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(amount));
+function transferUnits(amount: string, decimals: number): string {
+  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(amount);
   if (match) {
     const [, whole, fraction = "", exponent = "0"] = match;
-    const shift = decimals + Number(exponent) - fraction.length;
-    if (shift >= 0 && shift <= 20) {
-      const units = BigInt(whole + fraction) * 10n ** BigInt(shift);
-      if (typeof amount === "string" || units <= BigInt(Number.MAX_SAFE_INTEGER))
-        return String(units);
+    const digits = whole + fraction;
+    const significant = digits.replace(/0+$/, "");
+    if (!significant) return "0";
+    const shift =
+      decimals + Number(exponent) - fraction.length + digits.length - significant.length;
+    if (shift >= 0 && shift < 20) {
+      const units = BigInt(significant) * 10n ** BigInt(shift);
+      if (units < 2n ** 64n) return String(units);
     }
   }
   throw new ExplorerError(
@@ -275,15 +279,6 @@ export class Helius extends Provider {
     };
   }
 
-  private api<T>(
-    path: string,
-    params: Readonly<Record<string, string | number | undefined>> = {},
-  ): Promise<T> {
-    return this.getJSON<T>(
-      `${this.baseUrl}${path}${buildQuery({ "api-key": this.apiKey, ...params })}`,
-    );
-  }
-
   private apiPost<T>(path: string, body: unknown): Promise<T> {
     return this.postJSON<T>(
       `${this.baseUrl}${path}${buildQuery({ "api-key": this.apiKey })}`,
@@ -338,10 +333,14 @@ export class Helius extends Provider {
     let remaining = rows;
     while (remaining > 0) {
       const size = Math.min(HISTORY_PAGE_SIZE, remaining);
-      const page = await this.api<HeliusTransaction[]>(path, {
+      const params = buildQuery({
+        "api-key": this.apiKey,
         limit: size,
         ...query.filters,
         [query.cursor]: last,
+      });
+      const page = await this.getJSON<HeliusTransaction[]>(`${this.baseUrl}${path}${params}`, {
+        numberSourceKey: query.numberSourceKey,
       });
       yield page;
       const next = page.at(-1)?.signature;
@@ -360,7 +359,11 @@ export class Helius extends Provider {
     assertSafePathSegment(address, "address");
     const { limit, offset } = historyPage(options, { maxRows: HISTORY_ROWS, provider: this.name });
     const { filters, cursor } = historyQuery(options);
-    const query = { filters: { ...filters, "token-accounts": "balanceChanged" }, cursor };
+    const query = {
+      filters: { ...filters, "token-accounts": "balanceChanged" },
+      cursor,
+      numberSourceKey: "tokenAmount",
+    };
     const transfers: TokenTransfer[] = [];
     let skip = offset;
     for await (const page of this.historyPages(address, query, HISTORY_ROWS)) {

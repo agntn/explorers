@@ -89,7 +89,7 @@ describe("solscan provider", () => {
       address: ADDRESS,
       token: row.token_address,
       sort_order: "asc",
-      activity_type: "ACTIVITY_SPL_TRANSFER",
+      "activity_type[]": "ACTIVITY_SPL_TRANSFER",
     });
   });
 
