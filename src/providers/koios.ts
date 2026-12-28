@@ -19,7 +19,7 @@ import type {
 } from "../core/types.ts";
 import { Provider } from "../core/provider.ts";
 import { buildQuery, normalizeBaseUrl } from "../core/client.ts";
-import { NotFoundError, UnsupportedChainError } from "../core/errors.ts";
+import { ExplorerError, NotFoundError, UnsupportedChainError } from "../core/errors.ts";
 import { create as createChain } from "@agntn/chains";
 import { clampMaxResults, formatWei, toTimestamp } from "../core/types.ts";
 
@@ -206,9 +206,11 @@ function mapHistoryRows(
   address: string,
 ): Transaction[] {
   const byHash = new Map(details.map((detail) => [detail.tx_hash, detail]));
-  return rows.flatMap((row) => {
+  return rows.map((row) => {
     const detail = byHash.get(row.tx_hash);
-    return detail ? [mapTransaction(detail, address)] : [];
+    if (!detail)
+      throw new ExplorerError(`Koios tx_info omitted transaction ${row.tx_hash}`, Koios.key);
+    return mapTransaction(detail, address);
   });
 }
 
