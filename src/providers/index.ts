@@ -262,4 +262,11 @@ export const builtins: readonly ProviderEntry[] = [
     defaultURL: "https://api.nearblocks.io/v3",
     load: () => import("./nearblocks.ts").then((m) => m.NearBlocks),
   },
+  {
+    key: "moneroexplorer",
+    chains: ["monero"],
+    capabilities: ["txDetail", "blockInfo"],
+    defaultURL: "https://moneroexplorer.org/api",
+    load: () => import("./moneroexplorer.ts").then((m) => m.MoneroExplorer),
+  },
 ] satisfies readonly BuiltinProviderEntry[];

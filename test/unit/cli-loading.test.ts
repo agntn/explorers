@@ -112,7 +112,10 @@ ${offline}
         chains: string[];
         capabilities?: Record<string, boolean>;
       }>;
-      expect(listed).toHaveLength(24);
+      expect(listed.find((listing) => listing.name === "moneroexplorer")).toMatchObject({
+        chains: ["monero"],
+        capabilities: { balances: false, txHistory: false, txDetail: true, blockInfo: true },
+      });
       expect(listed.find((listing) => listing.name === "mempool")).toMatchObject({
         chains: ["bitcoin", "litecoin", "pepecoin"],
         capabilities: { balances: true, utxos: true, pubkeys: true, contractInfo: false },

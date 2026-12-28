@@ -27,7 +27,7 @@ export default defineNuxtConfig({
   llms: {
     title: "@agntn/explorers",
     description:
-      "Twenty-four block explorer APIs behind one TypeScript contract: balances, transactions, token transfers, contracts, tokens, gas and blocks on 33 chains. Library, CLI and agent tools.",
+      "Twenty-five block explorer APIs behind one TypeScript contract: balances, transactions, token transfers, contracts, tokens, gas and blocks on 34 chains. Library, CLI and agent tools.",
     sections: [
       {
         title: "Guide",
@@ -46,7 +46,7 @@ export default defineNuxtConfig({
           {
             title: "Explorer",
             description:
-              "Search an address, an ENS name, a transaction hash or a block number on any of the 33 chains and open its page.",
+              "Search an address, an ENS name, a transaction hash or a block number on any of the 34 chains and open its page.",
             href: "https://explorers.agntn.dev/explorer",
           },
           {
@@ -69,7 +69,7 @@ export default defineNuxtConfig({
   /** Docus pages define their own OG images; the alt text is the one thing they leave unset. */
   ogImage: {
     defaults: {
-      alt: "@agntn/explorers: twenty-four block explorer APIs, one shape",
+      alt: "@agntn/explorers: twenty-five block explorer APIs, one shape",
     },
   },
   icon: {

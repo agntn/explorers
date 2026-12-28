@@ -220,7 +220,7 @@ const { copied, copy } = useCopied();
       <dl class="explorers-facts">
         <div>
           <dt>Value raw</dt>
-          <dd>"{{ groupDigits(transaction.value) }}"</dd>
+          <dd>{{ transaction.value ? `"${groupDigits(transaction.value)}"` : transaction.valueFormatted }}</dd>
         </div>
         <div v-if="transaction.fee">
           <dt>Fee raw</dt>
