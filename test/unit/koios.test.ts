@@ -139,6 +139,18 @@ describe("koios provider", () => {
     await expect(provider.getBalance("addr1zzzzzzzzzz")).rejects.toThrow(NotFoundError);
   });
 
+  it.each([
+    { missing: "all details", details: [] },
+    { missing: "one detail", details: [SEND] },
+    { missing: "one detail behind a duplicate", details: [SEND, SEND] },
+  ])("rejects a history page missing $missing", async ({ details }) => {
+    stubJSONPages([[rowOf(RECEIVE), rowOf(SEND)], details]);
+
+    const history = provider.getTxHistory(ADDRESS, "cardano", { limit: 2 });
+    await expect(history).rejects.toMatchObject({ name: "ExplorerError", provider: "koios" });
+    await expect(history).rejects.toThrow(RECEIVE.tx_hash);
+  });
+
   it("keeps the history in the order the tx hash list asked for", async () => {
     /** `tx_info` answers in its own order, so reading it positionally scrambles the page. */
     stubJSONPages([
@@ -252,9 +264,11 @@ describe("koios provider", () => {
       block_height: 13_863_477 - index,
       block_time: 1_787_843_962,
     }));
-    const fetch = stubJSONPages([rows, [], []]);
+    const details = rows.map(({ tx_hash }) => ({ ...SEND, tx_hash }));
+    const fetch = stubJSONPages([rows, details.slice(0, 70), details.slice(70)]);
 
-    await provider.getTxHistory(ADDRESS, "cardano", { limit: 100 });
+    const history = await provider.getTxHistory(ADDRESS, "cardano", { limit: 100 });
+    expect(history.map((tx) => tx.hash)).toEqual(rows.map((row) => row.tx_hash));
 
     const txInfoCalls = fetch.mock.calls.slice(1);
     expect(txInfoCalls).toHaveLength(2);
