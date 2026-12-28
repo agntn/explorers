@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/explorers)](https://npmx.dev/package/@agntn/explorers)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/explorers)
 
-🔭 Twenty-four block explorers, 33 chains, one shape. You ask for a balance, you get a balance. Same object on Ethereum, Bitcoin, Solana, Cardano or Stellar, from your terminal, your TypeScript or your agent, and nobody has to know what Insight is.
+🔭 Twenty-five block explorers, 34 chains, one shape. You ask for a balance, you get a balance. Same object on Ethereum, Bitcoin, Solana, Cardano or Stellar, from your terminal, your TypeScript or your agent, and nobody has to know what Insight is.
 
 ## Why?
 
@@ -17,8 +17,8 @@ Docs and a live explorer: [explorers.agntn.dev](https://explorers.agntn.dev).
 
 ## ✨ Features
 
-- 🧩 **Twenty-four backends, one contract.** Etherscan, Blockscout, Blockchair, Mempool, Blockstream, Solscan, Helius, TONAPI, TRONSCAN, Aptos, Blockberry, Koios, Turbo, ar.io, arweave.net, dcrdata, Horizon, WhatsOnChain, Blockbook, Haskoin, eCash Explorer, XRPSCAN, BlockCypher and [NearBlocks](https://nearblocks.io/).
-- ⛓️ **33 chains.** Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Gnosis, Linea, Berachain, zkSync, Scroll, Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Dogecoin, Dash, Pepecoin, eCash, Zcash, Solana, TON, TRON, Aptos, Sui, Cardano, Arweave, Decred, Stellar, the XRP Ledger and NEAR.
+- 🧩 **Twenty-five backends, one contract.** Etherscan, Blockscout, Blockchair, Mempool, Blockstream, Solscan, Helius, TONAPI, TRONSCAN, Aptos, Blockberry, Koios, Turbo, ar.io, arweave.net, dcrdata, Horizon, WhatsOnChain, Blockbook, Haskoin, eCash Explorer, XRPSCAN, BlockCypher, [NearBlocks](https://nearblocks.io/) and [Monero Explorer](https://moneroexplorer.org/).
+- ⛓️ **34 chains.** Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Gnosis, Linea, Berachain, zkSync, Scroll, Bitcoin, Bitcoin Cash, Bitcoin SV, Bitcoin Gold, Litecoin, Dogecoin, Dash, Pepecoin, eCash, Zcash, Solana, TON, TRON, Aptos, Sui, Cardano, Arweave, Decred, Stellar, the XRP Ledger, NEAR and Monero.
 - 🔢 **Amounts stay exact.** Strings in the smallest unit. Your 0.1 ETH is `100000000000000000` and it stays that way.
 - 🖥️ **CLI, library, MCP, Pi, OMP and AI SDK.** Whatever you're holding, same commands, same objects.
 - 🏷️ **ENS just works.** `vitalik.eth` wherever an Ethereum address would go, no extra dependency.
@@ -152,32 +152,33 @@ That's most of it, really. `create()` loads one provider and nothing else. `with
 
 ## 🗺️ Providers
 
-| Provider         | Auth                            | Chains                                                                                | Capabilities                                                                          |
-| ---------------- | ------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **etherscan**    | `ETHERSCAN_API_KEY`             | ethereum, base, arbitrum, optimism, polygon, bsc, avalanche, gnosis, linea, berachain | balances, tx, transfers, contract, tokens, gas, block                                 |
-| **blockscout**   | None                            | ethereum, base, arbitrum, optimism, polygon, gnosis, linea, scroll, zksync, avalanche | balances, tx, transfers, contract, tokens, gas, block                                 |
-| **blockchair**   | Optional `BLOCKCHAIR_API_KEY`   | bitcoin, bitcoincash, litecoin, dogecoin, ethereum, ecash, zcash                      | balances, tx, block                                                                   |
-| **mempool**      | None                            | bitcoin, litecoin, pepecoin                                                           | balances, tx, utxos, pubkey, outspends, gas and block, the last three not on Pepecoin |
-| **blockstream**  | None                            | bitcoin                                                                               | balances, tx detail/history, outspends, utxos, pubkey, block                          |
-| **solscan**      | `SOLSCAN_API_KEY`               | solana                                                                                | balances, tx detail/history, block                                                    |
-| **helius**       | `HELIUS_API_KEY`                | solana                                                                                | tx detail/history, tokens                                                             |
-| **ton**          | None                            | ton                                                                                   | balances, tx                                                                          |
-| **tronscan**     | `TRONSCAN_API_KEY`              | tron                                                                                  | balances, tx detail/history, block                                                    |
-| **aptos**        | None                            | aptos                                                                                 | no supported explorer operations                                                      |
-| **blockberry**   | `BLOCKBERRY_API_KEY`            | sui                                                                                   | balances, tx history                                                                  |
-| **koios**        | None                            | cardano                                                                               | balances, tx detail/history, tokens                                                   |
-| **turbo**        | None                            | arweave                                                                               | balances, tx detail/history, block                                                    |
-| **ario**         | None                            | arweave                                                                               | balances, tx detail/history, block                                                    |
-| **arweave**      | None                            | arweave                                                                               | balances, tx detail/history, block                                                    |
-| **dcrdata**      | None                            | decred                                                                                | balances, tx detail/history, block                                                    |
-| **horizon**      | None                            | stellar                                                                               | balances, tx detail/history, transfers, tokens, gas, block                            |
-| **whatsonchain** | Optional `WHATSONCHAIN_API_KEY` | bitcoinsv                                                                             | balances, tx detail/history, utxos, block                                             |
-| **blockbook**    | None                            | bitcoingold                                                                           | balances, tx detail/history, utxos, block                                             |
-| **haskoin**      | None                            | bitcoincash                                                                           | balances, tx detail/history, utxos, tokens, block                                     |
-| **ecash**        | None                            | ecash                                                                                 | tx history, block                                                                     |
-| **xrpscan**      | None                            | xrpl                                                                                  | balances, tx detail/history, tokens, block                                            |
-| **blockcypher**  | None                            | bitcoin, litecoin, dogecoin, dash                                                     | balances, tx detail/history, utxos, block                                             |
-| **nearblocks**   | Optional `NEARBLOCKS_API_KEY`   | near                                                                                  | balances, tx detail/history, transfers, tokens, block                                 |
+| Provider           | Auth                            | Chains                                                                                | Capabilities                                                                          |
+| ------------------ | ------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **etherscan**      | `ETHERSCAN_API_KEY`             | ethereum, base, arbitrum, optimism, polygon, bsc, avalanche, gnosis, linea, berachain | balances, tx, transfers, contract, tokens, gas, block                                 |
+| **blockscout**     | None                            | ethereum, base, arbitrum, optimism, polygon, gnosis, linea, scroll, zksync, avalanche | balances, tx, transfers, contract, tokens, gas, block                                 |
+| **blockchair**     | Optional `BLOCKCHAIR_API_KEY`   | bitcoin, bitcoincash, litecoin, dogecoin, ethereum, ecash, zcash                      | balances, tx, block                                                                   |
+| **mempool**        | None                            | bitcoin, litecoin, pepecoin                                                           | balances, tx, utxos, pubkey, outspends, gas and block, the last three not on Pepecoin |
+| **blockstream**    | None                            | bitcoin                                                                               | balances, tx detail/history, outspends, utxos, pubkey, block                          |
+| **solscan**        | `SOLSCAN_API_KEY`               | solana                                                                                | balances, tx detail/history, block                                                    |
+| **helius**         | `HELIUS_API_KEY`                | solana                                                                                | tx detail/history, tokens                                                             |
+| **ton**            | None                            | ton                                                                                   | balances, tx                                                                          |
+| **tronscan**       | `TRONSCAN_API_KEY`              | tron                                                                                  | balances, tx detail/history, block                                                    |
+| **aptos**          | None                            | aptos                                                                                 | no supported explorer operations                                                      |
+| **blockberry**     | `BLOCKBERRY_API_KEY`            | sui                                                                                   | balances, tx history                                                                  |
+| **koios**          | None                            | cardano                                                                               | balances, tx detail/history, tokens                                                   |
+| **turbo**          | None                            | arweave                                                                               | balances, tx detail/history, block                                                    |
+| **ario**           | None                            | arweave                                                                               | balances, tx detail/history, block                                                    |
+| **arweave**        | None                            | arweave                                                                               | balances, tx detail/history, block                                                    |
+| **dcrdata**        | None                            | decred                                                                                | balances, tx detail/history, block                                                    |
+| **horizon**        | None                            | stellar                                                                               | balances, tx detail/history, transfers, tokens, gas, block                            |
+| **whatsonchain**   | Optional `WHATSONCHAIN_API_KEY` | bitcoinsv                                                                             | balances, tx detail/history, utxos, block                                             |
+| **blockbook**      | None                            | bitcoingold                                                                           | balances, tx detail/history, utxos, block                                             |
+| **haskoin**        | None                            | bitcoincash                                                                           | balances, tx detail/history, utxos, tokens, block                                     |
+| **ecash**          | None                            | ecash                                                                                 | tx history, block                                                                     |
+| **xrpscan**        | None                            | xrpl                                                                                  | balances, tx detail/history, tokens, block                                            |
+| **blockcypher**    | None                            | bitcoin, litecoin, dogecoin, dash                                                     | balances, tx detail/history, utxos, block                                             |
+| **nearblocks**     | Optional `NEARBLOCKS_API_KEY`   | near                                                                                  | balances, tx detail/history, transfers, tokens, block                                 |
+| **moneroexplorer** | None                            | monero                                                                                | tx detail, block                                                                      |
 
 Aptos is in the table so you don't ask why it's not in the table. Aptos Explorer has no documented account or history API. So it's registered, does nothing and throws `UnsupportedOperationError` if you insist.
 

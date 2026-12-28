@@ -43,6 +43,7 @@ const ENV_MAP: Record<string, string[]> = {
   xrpscan: [],
   blockcypher: [],
   nearblocks: ["NEARBLOCKS_API_KEY"],
+  moneroexplorer: [],
 };
 
 const OPTIONAL_CREDENTIAL_PROVIDERS: readonly string[] = [
@@ -74,6 +75,7 @@ export const PROVIDER_DEFAULT_CHAIN: Partial<Record<string, ChainKey>> = {
   xrpscan: "xrpl",
   blockcypher: "bitcoin",
   nearblocks: "near",
+  moneroexplorer: "monero",
 };
 
 function hasConfiguredCredentials(envKeys: readonly string[]): boolean {

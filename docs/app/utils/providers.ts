@@ -247,6 +247,12 @@ const PRESENTATION: Record<string, ProviderPresentation> = {
     envVars: [],
     blurb: "Bitcoin, Litecoin, Dogecoin and Dash from BlockCypher, keyless. A hundred requests an hour, which is plenty to keep a Litecoin read alive when litecoinspace.org stalls.",
   },
+  moneroexplorer: {
+    label: "Monero Explorer",
+    icon: "i-lucide-blocks",
+    envVars: [],
+    blurb: "Monero blocks and transactions. The fee is public. Who paid whom and how much? That's private.",
+  },
   nearblocks: {
     label: "NearBlocks",
     icon: "i-lucide-layers",
@@ -324,6 +330,7 @@ const CHAIN_ICONS: Record<string, string> = {
   stellar: "i-token-xlm",
   xrpl: "i-token-xrp",
   near: "i-token-near",
+  monero: "i-token-xmr",
 };
 
 export interface ChainInfo extends ChainSnapshot {
@@ -357,6 +364,7 @@ const NATIVE_DECIMALS: Record<string, number> = {
   stellar: 7,
   xrpl: 6,
   near: 24,
+  monero: 12,
 };
 
 export function nativeDecimals(chain: string): number {

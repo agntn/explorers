@@ -1,6 +1,6 @@
 {
   "version": "0.7.1",
-  "generatedAt": "2026-12-27T20:01:27.133Z",
+  "generatedAt": "2026-12-28T13:49:52.199Z",
   "providers": [
     {
       "key": "etherscan",
@@ -382,6 +382,18 @@
       ],
       "defaultURL": "https://api.nearblocks.io/v3",
       "defaultChain": "near"
+    },
+    {
+      "key": "moneroexplorer",
+      "chains": [
+        "monero"
+      ],
+      "capabilities": [
+        "txDetail",
+        "blockInfo"
+      ],
+      "defaultURL": "https://moneroexplorer.org/api",
+      "defaultChain": "monero"
     }
   ],
   "chains": [
@@ -733,6 +745,16 @@
       "explorer": "https://nearblocks.io",
       "providers": [
         "nearblocks"
+      ]
+    },
+    {
+      "key": "monero",
+      "name": "Monero",
+      "symbol": "XMR",
+      "type": "monero",
+      "explorer": "https://xmrchain.net",
+      "providers": [
+        "moneroexplorer"
       ]
     }
   ]

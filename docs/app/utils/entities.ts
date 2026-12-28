@@ -8,7 +8,7 @@ export { isIdentifier };
 export type EntityKind = "address" | "tx" | "block";
 
 /** Chains whose transaction hashes are plain hex, as `HEX_HASH_CHAINS` lists them in the library. */
-const HEX_HASH_CHAINS = ["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "litecoin", "dogecoin", "dash", "pepecoin", "ecash", "zcash", "tron", "cardano", "decred", "stellar", "xrpl"];
+const HEX_HASH_CHAINS = ["bitcoin", "bitcoincash", "bitcoinsv", "bitcoingold", "litecoin", "dogecoin", "dash", "pepecoin", "ecash", "zcash", "tron", "cardano", "decred", "stellar", "xrpl", "monero"];
 
 /**
  * Mirrors `classifyInput` in `src/core/input.ts`, plus a block number for input that's all digits.
@@ -87,6 +87,7 @@ const EXTERNAL: Record<string, ExternalPattern> = {
   stellar: { address: "/account/{id}", tx: "/tx/{id}", block: "/ledger/{id}" },
   xrpl: { address: "/accounts/{id}", tx: "/transactions/{id}", block: "/ledgers/{id}" },
   near: { address: "/address/{id}", tx: "/txns/{id}", block: "/blocks/{id}" },
+  monero: { tx: "/tx/{id}", block: "/block/{id}" },
 };
 
 /** The same entity on the chain's own explorer, or null when the pattern is unknown. */

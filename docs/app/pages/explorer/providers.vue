@@ -3,7 +3,7 @@ definePageMeta({ layout: "default" });
 
 const title = "Providers";
 const description =
-  "Which of the twenty-four providers the docs worker can use and what each one serves. Never the key itself, just configured or not.";
+  "Which of the twenty-five providers the docs worker can use and what each one serves. Never the key itself, just configured or not.";
 
 useSeo({
   title,

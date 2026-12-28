@@ -24,6 +24,7 @@ const HEX_HASH_CHAINS: readonly ChainKey[] = [
   "decred",
   "stellar",
   "xrpl",
+  "monero",
 ];
 
 function isChainTransactionHash(input: string, chain?: ChainKey): boolean {
