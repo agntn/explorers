@@ -25,6 +25,8 @@ export interface ClientRequestOptions {
   readonly headers?: Readonly<Record<string, string>>;
   readonly signal?: AbortSignal;
   readonly provider?: string;
+  /** Read this JSON number from its source before a float can round it. */
+  readonly numberSourceKey?: string;
 }
 
 /**
@@ -37,13 +39,14 @@ export function normalizeBaseUrl(url: string): string {
   return url.replace(/\/+$/, "");
 }
 
-function parseJSON<T>(text: string | undefined): T {
+function parseJSON<T>(text: string | undefined, numberSourceKey?: string): T {
   if (text === undefined) return undefined as T;
 
   type Reviver = (key: string, value: unknown, context: Readonly<{ source: string }>) => unknown;
   const parseWithSource = JSON.parse as unknown as (value: string, reviver: Reviver) => unknown;
 
-  return parseWithSource(text, (_key, value, context) => {
+  return parseWithSource(text, (key, value, context) => {
+    if (key === numberSourceKey && typeof value === "number") return context.source;
     if (
       typeof value === "number" &&
       !Number.isSafeInteger(value) &&
@@ -156,7 +159,7 @@ export async function getJSON<T>(url: string, options?: ClientRequestOptions): P
     {
       method: "GET",
       headers: { Accept: "application/json", "User-Agent": agent(), ...options?.headers },
-      read: parseJSON<T>,
+      read: (text) => parseJSON<T>(text, options?.numberSourceKey),
     },
     options,
   );
@@ -197,7 +200,7 @@ export async function postJSON<T>(
         ...options?.headers,
       },
       json: body,
-      read: parseJSON<T>,
+      read: (text) => parseJSON<T>(text, options?.numberSourceKey),
     },
     options,
   );

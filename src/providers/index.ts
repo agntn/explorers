@@ -118,14 +118,14 @@ export const builtins: readonly ProviderEntry[] = [
   {
     key: "solscan",
     chains: ["solana"],
-    capabilities: ["balances", "txHistory", "txDetail", "blockInfo"],
+    capabilities: ["balances", "txHistory", "txDetail", "blockInfo", "tokenTransfers"],
     defaultURL: "https://pro-api.solscan.io/v2.0",
     load: () => import("./solscan.ts").then((m) => m.Solscan),
   },
   {
     key: "helius",
     chains: ["solana"],
-    capabilities: ["txHistory", "txDetail", "tokenBalances"],
+    capabilities: ["txHistory", "txDetail", "tokenBalances", "tokenTransfers"],
     defaultURL: "https://mainnet.helius-rpc.com",
     load: () => import("./helius.ts").then((m) => m.Helius),
   },

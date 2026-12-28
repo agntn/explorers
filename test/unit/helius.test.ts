@@ -77,6 +77,109 @@ describe("helius provider", () => {
     provider = await create("helius", { apiKey: "secret", baseUrl: "https://example.test/" });
   });
 
+  it("pages wallet legs, not signatures or other owners in the same swap", async () => {
+    const incoming = {
+      fromUserAccount: "sender",
+      toUserAccount: ADDRESS,
+      mint: USDC_ASSET.id,
+      tokenAmount: 2,
+      tokenStandard: "Fungible",
+    };
+    const tx = {
+      ...SYSTEM_TRANSFER,
+      accountData: [
+        {
+          tokenBalanceChanges: [
+            { mint: "other", rawTokenAmount: { decimals: 8 } },
+            { mint: incoming.mint, rawTokenAmount: { decimals: 6, tokenAmount: "999" } },
+          ],
+        },
+      ],
+      tokenTransfers: [
+        { ...incoming, toUserAccount: "pool" },
+        { ...incoming, mint: "other" },
+        { ...incoming, tokenStandard: "NonFungible" },
+        incoming,
+        {
+          ...incoming,
+          fromUserAccount: ADDRESS,
+          toUserAccount: "seller",
+          tokenAmount: 3992.432883,
+        },
+      ],
+    };
+    const fetch = stubJSONPages([
+      Array.from({ length: 100 }, (_, index) => ({ ...SYSTEM_TRANSFER, signature: `sig${index}` })),
+      [{ ...tx, transactionError: { error: "failed" } }, tx],
+    ]);
+    const result = await provider.getTokenTransfers!(ADDRESS, "solana", {
+      token: incoming.mint,
+      startBlock: 10,
+      endBlock: tx.slot,
+      sort: "asc",
+      page: 2,
+      limit: 1,
+    });
+    expect(result).toEqual([
+      {
+        contract: incoming.mint,
+        symbol: incoming.mint,
+        decimals: 6,
+        value: "3992432883",
+        valueFormatted: "3992.432883",
+        from: ADDRESS,
+        to: "seller",
+        txHash: SIGNATURE,
+        blockNumber: tx.slot,
+        timestamp: new Date(tx.timestamp * 1000).toISOString(),
+      },
+    ]);
+    const query = new URL(String(fetch.mock.calls[1]?.[0])).searchParams;
+    expect(Object.fromEntries(query)).toMatchObject({
+      "token-accounts": "balanceChanged",
+      "gte-slot": "10",
+      "lte-slot": String(tx.slot),
+      "sort-order": "asc",
+      "after-signature": "sig99",
+    });
+  });
+
+  it("keeps the last mint unit even when JSON numbers round to the same float", async () => {
+    stubJSON(`[{"signature":"sig","slot":1,"timestamp":1700000000,
+      "accountData":[{"tokenBalanceChanges":[{"mint":"mint","rawTokenAmount":{"decimals":9}}]}],
+      "tokenTransfers":[
+        {"mint":"mint","fromUserAccount":"sender","toUserAccount":"${ADDRESS}","tokenAmount":9007199.254740991},
+        {"mint":"mint","fromUserAccount":"sender","toUserAccount":"${ADDRESS}","tokenAmount":9007199.2547409900}
+      ]}]`);
+    await expect(provider.getTokenTransfers!(ADDRESS)).resolves.toMatchObject([
+      { value: "9007199254740991", valueFormatted: "9007199.254740991" },
+      { value: "9007199254740990", valueFormatted: "9007199.25474099" },
+    ]);
+  });
+
+  it("keeps a single base unit and rejects missing decimals or fractional base units", async () => {
+    const movement = {
+      fromUserAccount: "sender",
+      toUserAccount: ADDRESS,
+      mint: "mint",
+      tokenAmount: 1e-9,
+    };
+    const tx = { ...SYSTEM_TRANSFER, tokenTransfers: [movement] };
+    const accountData = [
+      { tokenBalanceChanges: [{ mint: "mint", rawTokenAmount: { decimals: 9 } }] },
+    ];
+    stubJSONPages([
+      [{ ...tx, accountData }],
+      [tx],
+      [{ ...tx, accountData, tokenTransfers: [{ ...movement, tokenAmount: 1e-10 }] }],
+    ]);
+    await expect(provider.getTokenTransfers!(ADDRESS)).resolves.toMatchObject([
+      { value: "1", valueFormatted: "0.000000001" },
+    ]);
+    await expect(provider.getTokenTransfers!(ADDRESS)).rejects.toThrow(/decimals/);
+    await expect(provider.getTokenTransfers!(ADDRESS)).rejects.toThrow(/exact mint units/);
+  });
+
   it("requires a Helius API key", async () => {
     vi.stubEnv("HELIUS_API_KEY", "");
     await expect(create("helius")).rejects.toThrow(AuthError);
@@ -91,7 +194,7 @@ describe("helius provider", () => {
       pubkeys: false,
       contractInfo: false,
       tokenBalances: true,
-      tokenTransfers: false,
+      tokenTransfers: true,
       gasData: false,
       blockInfo: false,
     });

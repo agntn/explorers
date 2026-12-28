@@ -1,6 +1,6 @@
 {
   "version": "0.7.1",
-  "generatedAt": "2026-12-28T13:49:52.199Z",
+  "generatedAt": "2026-12-28T14:10:34.588Z",
   "providers": [
     {
       "key": "etherscan",
@@ -124,7 +124,8 @@
         "balances",
         "txHistory",
         "txDetail",
-        "blockInfo"
+        "blockInfo",
+        "tokenTransfers"
       ],
       "defaultURL": "https://pro-api.solscan.io/v2.0",
       "defaultChain": "solana"
@@ -137,7 +138,8 @@
       "capabilities": [
         "txHistory",
         "txDetail",
-        "tokenBalances"
+        "tokenBalances",
+        "tokenTransfers"
       ],
       "defaultURL": "https://mainnet.helius-rpc.com",
       "defaultChain": "solana"

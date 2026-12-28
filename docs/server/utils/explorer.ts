@@ -92,7 +92,7 @@ const PAGED_HISTORY = new Set([
 ]);
 
 /** Same for `getTokenTransfers`. */
-const PAGED_TRANSFERS = new Set(["etherscan", "blockscout", "horizon", "nearblocks"]);
+const PAGED_TRANSFERS = new Set(["etherscan", "blockscout", "horizon", "nearblocks", "helius", "solscan"]);
 
 export function pagesHistory(provider: string): boolean {
   return PAGED_HISTORY.has(provider);
