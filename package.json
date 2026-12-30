@@ -21,7 +21,8 @@
   "files": [
     "dist",
     "extensions/pi",
-    "extensions/omp"
+    "extensions/omp",
+    "skills"
   ],
   "type": "module",
   "sideEffects": [
@@ -117,6 +118,9 @@
     "extensions": [
       "./extensions/pi/*.ts"
     ],
-    "image": "https://explorers.agntn.dev/image.png"
+    "image": "https://explorers.agntn.dev/image.png",
+    "skills": [
+      "./skills"
+    ]
   }
 }

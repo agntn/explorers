@@ -199,6 +199,8 @@ pi install npm:@agntn/explorers
 omp install @agntn/explorers
 ```
 
+Look for `explorers-balance` and `explorers-transaction` in the skill list. Both [Agent Skills](skills) use the CLI, so the examples work without either extension.
+
 ```json
 {
   "mcpServers": {
